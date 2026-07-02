@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/Navbar'
 import ClaimedNumberCard from '../components/ClaimedNumberCard'
+import RefreshButton from '../components/RefreshButton'
 import { PRODUCTS } from '../lib/constants'
 
 function productKey(service, country) {
@@ -20,6 +21,7 @@ export default function Dashboard() {
   const [error, setError] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
 
+  // ── Core data fetch (reused by initial load AND the Refresh button) ──────
   const fetchData = useCallback(async () => {
     setError('')
 
@@ -29,9 +31,6 @@ export default function Dashboard() {
         .select('service, country, cost, created_at')
         .eq('status', 'available')
         .order('created_at', { ascending: true }),
-      // RLS scopes this to the logged-in user's own rows only.
-      // Rows deleted via user_delete_claimed_number() are removed from this
-      // table entirely, so they never appear here.
       supabase
         .from('claimed_numbers')
         .select('id, number, cost_paid, claimed_at, phone_numbers(service, country)')
@@ -39,31 +38,34 @@ export default function Dashboard() {
     ])
 
     if (availableRes.error) {
-      setError(availableRes.error.message)
-    } else {
-      const stats = {}
-      for (const p of PRODUCTS) stats[productKey(p.service, p.country)] = { count: 0, price: null }
-
-      for (const row of availableRes.data || []) {
-        const key = productKey(row.service, row.country)
-        if (!stats[key]) continue
-
-        stats[key].count += 1
-        if (stats[key].price === null) {
-          stats[key].price = row.cost
-        }
-      }
-      setProductStats(stats)
+      // Surface the error but don't swallow it — RefreshButton's catch will
+      // show "Failed to refresh." if this throws during a manual refresh.
+      throw new Error(availableRes.error.message)
     }
 
-    if (claimedRes.error) {
-      setError((prev) => prev || claimedRes.error.message)
-    } else {
-      setClaimedNumbers(claimedRes.data || [])
+    const stats = {}
+    for (const p of PRODUCTS) stats[productKey(p.service, p.country)] = { count: 0, price: null }
+
+    for (const row of availableRes.data || []) {
+      const key = productKey(row.service, row.country)
+      if (!stats[key]) continue
+      stats[key].count += 1
+      if (stats[key].price === null) stats[key].price = row.cost
     }
+    setProductStats(stats)
+
+    if (claimedRes.error) throw new Error(claimedRes.error.message)
+    setClaimedNumbers(claimedRes.data || [])
 
     setLoadingData(false)
   }, [])
+
+  // ── Full refresh: profile (credits) + all number data ───────────────────
+  // This is the function passed to <RefreshButton onRefresh={...} />.
+  // It must return a Promise that rejects on error (RefreshButton handles that).
+  const handleRefresh = useCallback(async () => {
+    await Promise.all([refreshProfile(), fetchData()])
+  }, [refreshProfile, fetchData])
 
   useEffect(() => {
     fetchData()
@@ -105,9 +107,7 @@ export default function Dashboard() {
         `Successfully claimed ${data.claimed_count} number${data.claimed_count !== 1 ? 's' : ''} for ${data.total_cost} credit${data.total_cost !== 1 ? 's' : ''}.`
       )
       setQuantity(key, '1')
-
       await Promise.all([refreshProfile(), fetchData()])
-
       setTimeout(() => setSuccessMsg(''), 4000)
     } catch (err) {
       const message = err.message || 'Failed to claim numbers'
@@ -125,9 +125,6 @@ export default function Dashboard() {
     }
   }
 
-  // Removes a card from local state the moment the user confirms deletion
-  // inside ClaimedNumberCard. No full re-fetch needed — the RPC already
-  // deleted the claimed_numbers row and marked the phone_number retired.
   const handleNumberDeleted = (deletedId) => {
     setClaimedNumbers((prev) => prev.filter((c) => c.id !== deletedId))
   }
@@ -137,13 +134,21 @@ export default function Dashboard() {
       <Navbar />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-2xl font-semibold text-white">
-            Welcome back{profile?.email ? `, ${profile.email.split('@')[0]}` : ''}
-          </h1>
-          <p className="text-muted text-sm mt-1">
-            Claim numbers from any available category — no limit on how many you can own.
-          </p>
+        {/* ── Page header with Refresh button ───────────────────────────── */}
+        <div className="flex items-start justify-between mb-8 gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold text-white">
+              Welcome back{profile?.email ? `, ${profile.email.split('@')[0]}` : ''}
+            </h1>
+            <p className="text-muted text-sm mt-1">
+              Claim numbers from any available category — no limit on how many you can own.
+            </p>
+          </div>
+
+          {/* Refresh button — reuses handleRefresh which calls refreshProfile
+              (updates credits in the Navbar and stat card) + fetchData
+              (updates available counts and the claimed numbers list) */}
+          <RefreshButton onRefresh={handleRefresh} />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
@@ -168,7 +173,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* ---------------- AVAILABLE NUMBERS (always visible) ---------------- */}
+        {/* ── Available Numbers ────────────────────────────────────────────── */}
         <section className="mb-10">
           <h2 className="text-lg font-semibold text-white mb-4">Available Numbers</h2>
 
@@ -187,7 +192,8 @@ export default function Dashboard() {
                     : null
                 const canAfford = totalCost !== null && credits >= totalCost
                 const isClaiming = claimingKey === key
-                const disabled = outOfStock || isClaiming || !quantity || quantity <= 0 || !canAfford
+                const disabled =
+                  outOfStock || isClaiming || !quantity || quantity <= 0 || !canAfford
 
                 let buttonLabel = 'Claim Number'
                 if (isClaiming) buttonLabel = 'Claiming...'
@@ -253,7 +259,7 @@ export default function Dashboard() {
           )}
         </section>
 
-        {/* ---------------- MY NUMBERS ---------------------------------------- */}
+        {/* ── My Numbers ──────────────────────────────────────────────────── */}
         <section>
           <h2 className="text-lg font-semibold text-white mb-4">
             My Numbers {claimedNumbers.length > 0 ? `(${claimedNumbers.length})` : ''}

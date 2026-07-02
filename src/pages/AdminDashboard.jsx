@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import Navbar from '../components/Navbar'
 import UserRow from '../components/UserRow'
 import PhoneNumberRow from '../components/PhoneNumberRow'
+import RefreshButton from '../components/RefreshButton'
 import { SERVICES, COUNTRIES, getService, getCountry } from '../lib/constants'
 
 const TABS = [
@@ -42,6 +43,7 @@ export default function AdminDashboard() {
     if (bulkService === 'usa_virtual') setBulkCountry('US')
   }, [bulkService])
 
+  // ── Core data fetch (reused by initial load AND the Refresh button) ──────
   const fetchAll = useCallback(async () => {
     setError('')
 
@@ -50,8 +52,6 @@ export default function AdminDashboard() {
         .from('users')
         .select('id, email, role, credits, created_at')
         .order('created_at', { ascending: false }),
-      // Include deleted_by_user_id + deleted_at so PhoneNumberRow can
-      // display full "Deleted by User" details in the Status column.
       supabase
         .from('phone_numbers')
         .select(
@@ -66,14 +66,15 @@ export default function AdminDashboard() {
         .order('claimed_at', { ascending: false }),
     ])
 
-    if (usersRes.error) setError(usersRes.error.message)
-    else setUsers(usersRes.data || [])
+    // Throw on any error so RefreshButton's catch shows "Failed to refresh."
+    if (usersRes.error) throw new Error(usersRes.error.message)
+    setUsers(usersRes.data || [])
 
-    if (numbersRes.error) setError((prev) => prev || numbersRes.error.message)
-    else setPhoneNumbers(numbersRes.data || [])
+    if (numbersRes.error) throw new Error(numbersRes.error.message)
+    setPhoneNumbers(numbersRes.data || [])
 
-    if (claimedRes.error) setError((prev) => prev || claimedRes.error.message)
-    else setClaimedNumbers(claimedRes.data || [])
+    if (claimedRes.error) throw new Error(claimedRes.error.message)
+    setClaimedNumbers(claimedRes.data || [])
 
     setLoading(false)
   }, [])
@@ -166,8 +167,8 @@ export default function AdminDashboard() {
   }
 
   const totalCreditsInCirculation = users.reduce((sum, u) => sum + (u.credits || 0), 0)
-  const availableCount    = phoneNumbers.filter((n) => n.status === 'available').length
-  const claimedCount      = phoneNumbers.filter((n) => n.status === 'claimed').length
+  const availableCount     = phoneNumbers.filter((n) => n.status === 'available').length
+  const claimedCount       = phoneNumbers.filter((n) => n.status === 'claimed').length
   const deletedByUserCount = phoneNumbers.filter((n) => n.status === 'deleted_by_user').length
 
   const serviceStats = SERVICES.map((s) => ({
@@ -176,7 +177,7 @@ export default function AdminDashboard() {
     claimed:   phoneNumbers.filter((n) => n.service === s.code && n.status === 'claimed').length,
   }))
 
-  // ---------------- Filtered lists (instant, client-side) ----------------
+  // ── Filtered lists (instant, client-side) ────────────────────────────────
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase()
     if (!q) return users
@@ -207,14 +208,21 @@ export default function AdminDashboard() {
       <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-2xl font-semibold text-white">Admin Dashboard</h1>
-          <p className="text-muted text-sm mt-1">
-            Manage users, credits, and the phone number pool.
-          </p>
+        {/* ── Page header with Refresh button ───────────────────────────── */}
+        <div className="flex items-start justify-between mb-8 gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold text-white">Admin Dashboard</h1>
+            <p className="text-muted text-sm mt-1">
+              Manage users, credits, and the phone number pool.
+            </p>
+          </div>
+
+          {/* Refresh button — re-runs fetchAll(), updating all four datasets:
+              stats cards, users list, manage-numbers list, claimed list */}
+          <RefreshButton onRefresh={fetchAll} />
         </div>
 
-        {/* Stat cards — now includes Deleted by User count */}
+        {/* Stat cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div className="stat-card">
             <span className="text-muted text-sm">Total Users</span>
@@ -234,7 +242,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Secondary stat: Deleted by User */}
+        {/* Deleted-by-user banner */}
         {deletedByUserCount > 0 && (
           <div className="card mb-6 flex items-center gap-3 py-3">
             <span className="badge bg-warning/10 text-warning border border-warning/20">
@@ -252,6 +260,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
+        {/* Tabs */}
         <div className="flex gap-2 border-b border-border mb-6 overflow-x-auto">
           {TABS.map((tab) => (
             <button
@@ -272,7 +281,7 @@ export default function AdminDashboard() {
           <div className="card text-center text-muted text-sm py-10">Loading admin data...</div>
         ) : (
           <>
-            {/* ---------------- ALL USERS TAB ---------------- */}
+            {/* ── ALL USERS ─────────────────────────────────────────────── */}
             {activeTab === 'users' && (
               <section>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
@@ -318,7 +327,7 @@ export default function AdminDashboard() {
               </section>
             )}
 
-            {/* ---------------- MANAGE NUMBERS TAB ---------------- */}
+            {/* ── MANAGE NUMBERS ────────────────────────────────────────── */}
             {activeTab === 'numbers' && (
               <section>
                 {/* Per-service quick stats */}
@@ -374,7 +383,6 @@ export default function AdminDashboard() {
                           ))}
                         </select>
                       </div>
-
                       <div>
                         <label className="input-label">Country</label>
                         {bulkService === 'usa_virtual' ? (
@@ -397,7 +405,6 @@ export default function AdminDashboard() {
                           </select>
                         )}
                       </div>
-
                       <div>
                         <label className="input-label">Price (credits per number)</label>
                         <input
@@ -431,7 +438,7 @@ export default function AdminDashboard() {
                   </form>
                 </div>
 
-                {/* Delete All Available + feedback toasts */}
+                {/* Delete All Available toasts */}
                 {deleteAllToast && (
                   <div className="bg-success/10 border border-success/30 text-success text-sm rounded-lg px-4 py-3 mb-4 animate-fade-in">
                     {deleteAllToast}
@@ -508,7 +515,7 @@ export default function AdminDashboard() {
               </section>
             )}
 
-            {/* ---------------- CLAIMED NUMBERS TAB ---------------- */}
+            {/* ── CLAIMED NUMBERS ───────────────────────────────────────── */}
             {activeTab === 'claimed' && (
               <section>
                 <h2 className="text-lg font-semibold text-white mb-4">
