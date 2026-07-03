@@ -4,278 +4,341 @@ import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/Navbar'
 import ClaimedNumberCard from '../components/ClaimedNumberCard'
 import RefreshButton from '../components/RefreshButton'
-import { PRODUCTS } from '../lib/constants'
 
-function productKey(service, country) {
-  return `${service}:${country}`
-}
+// Each option maps to a (service, country) pair in phone_numbers.
+// "USA Virtual" is the usa_virtual service (country = US).
+const COUNTRY_OPTIONS = [
+  { value: 'facebook:US',       label: 'USA',             flag: '🇺🇸', service: 'facebook',    country: 'US' },
+  { value: 'usa_virtual:US',    label: 'USA Virtual',     flag: '🇺🇸', service: 'usa_virtual', country: 'US' },
+  { value: 'facebook:CA',       label: 'Canada',          flag: '🇨🇦', service: 'facebook',    country: 'CA' },
+  { value: 'facebook:GB',       label: 'United Kingdom',  flag: '🇬🇧', service: 'facebook',    country: 'GB' },
+]
 
 export default function Dashboard() {
   const { profile, credits, refreshProfile } = useAuth()
 
-  const [productStats, setProductStats] = useState({})
-  const [quantities, setQuantities] = useState({})
+  // ── Buy Numbers state ─────────────────────────────────────────────────────
+  const [selectedValue, setSelectedValue]   = useState(COUNTRY_OPTIONS[0].value)
+  const [tiers, setTiers]                   = useState([])   // [{ cost, count }]
+  const [selectedCost, setSelectedCost]     = useState(null) // cost of selected tier
+  const [tiersLoading, setTiersLoading]     = useState(false)
+  const [claiming, setClaiming]             = useState(false)
+  const [claimError, setClaimError]         = useState('')
+  const [claimSuccess, setClaimSuccess]     = useState('')
+
+  // ── My Numbers state ──────────────────────────────────────────────────────
   const [claimedNumbers, setClaimedNumbers] = useState([])
-  const [loadingData, setLoadingData] = useState(true)
-  const [claimingKey, setClaimingKey] = useState(null)
-  const [error, setError] = useState('')
-  const [successMsg, setSuccessMsg] = useState('')
+  const [claimedLoading, setClaimedLoading] = useState(true)
 
-  // ── Core data fetch (reused by initial load AND the Refresh button) ──────
-  const fetchData = useCallback(async () => {
-    setError('')
+  const selectedOption = COUNTRY_OPTIONS.find(o => o.value === selectedValue)
 
-    const [availableRes, claimedRes] = await Promise.all([
-      supabase
-        .from('phone_numbers')
-        .select('service, country, cost, created_at')
-        .eq('status', 'available')
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('claimed_numbers')
-        .select('id, number, cost_paid, claimed_at, phone_numbers(service, country)')
-        .order('claimed_at', { ascending: false }),
-    ])
+  // ── Fetch price tiers for the selected (service, country) ─────────────────
+  // Groups available phone_numbers by cost, counts each group, sorts asc.
+  const fetchTiers = useCallback(async (option) => {
+    setTiersLoading(true)
+    setTiers([])
+    setSelectedCost(null)
 
-    if (availableRes.error) {
-      // Surface the error but don't swallow it — RefreshButton's catch will
-      // show "Failed to refresh." if this throws during a manual refresh.
-      throw new Error(availableRes.error.message)
+    const { data, error } = await supabase
+      .from('phone_numbers')
+      .select('cost')
+      .eq('status', 'available')
+      .eq('service', option.service)
+      .eq('country', option.country)
+
+    if (!error && data) {
+      const grouped = {}
+      for (const row of data) {
+        grouped[row.cost] = (grouped[row.cost] || 0) + 1
+      }
+      const list = Object.entries(grouped)
+        .map(([cost, count]) => ({ cost: Number(cost), count }))
+        .filter(t => t.count > 0)
+        .sort((a, b) => a.cost - b.cost)
+
+      setTiers(list)
+      if (list.length > 0) setSelectedCost(list[0].cost)
     }
 
-    const stats = {}
-    for (const p of PRODUCTS) stats[productKey(p.service, p.country)] = { count: 0, price: null }
-
-    for (const row of availableRes.data || []) {
-      const key = productKey(row.service, row.country)
-      if (!stats[key]) continue
-      stats[key].count += 1
-      if (stats[key].price === null) stats[key].price = row.cost
-    }
-    setProductStats(stats)
-
-    if (claimedRes.error) throw new Error(claimedRes.error.message)
-    setClaimedNumbers(claimedRes.data || [])
-
-    setLoadingData(false)
+    setTiersLoading(false)
   }, [])
 
-  // ── Full refresh: profile (credits) + all number data ───────────────────
-  // This is the function passed to <RefreshButton onRefresh={...} />.
-  // It must return a Promise that rejects on error (RefreshButton handles that).
+  // ── Fetch this user's claimed numbers (RLS scopes to current user) ────────
+  const fetchClaimedNumbers = useCallback(async () => {
+    const { data } = await supabase
+      .from('claimed_numbers')
+      .select('id, number, cost_paid, claimed_at, phone_numbers(service, country)')
+      .order('claimed_at', { ascending: false })
+
+    setClaimedNumbers(data || [])
+    setClaimedLoading(false)
+  }, [])
+
+  // ── Full refresh (used by <RefreshButton>) ────────────────────────────────
   const handleRefresh = useCallback(async () => {
-    await Promise.all([refreshProfile(), fetchData()])
-  }, [refreshProfile, fetchData])
+    await Promise.all([
+      refreshProfile(),
+      fetchTiers(selectedOption),
+      fetchClaimedNumbers(),
+    ])
+  }, [refreshProfile, fetchTiers, fetchClaimedNumbers, selectedOption])
 
+  // Reload tiers whenever the country/service selection changes.
   useEffect(() => {
-    fetchData()
-  }, [fetchData])
+    fetchTiers(selectedOption)
+    setClaimError('')
+    setClaimSuccess('')
+  }, [selectedValue]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const getQuantity = (key) => {
-    const raw = quantities[key]
-    const parsed = parseInt(raw, 10)
-    return raw === undefined ? 1 : isNaN(parsed) ? '' : parsed
-  }
+  useEffect(() => { fetchClaimedNumbers() }, [fetchClaimedNumbers])
 
-  const setQuantity = (key, value) => {
-    setQuantities((prev) => ({ ...prev, [key]: value }))
-  }
+  // ── Claim one number from the selected tier ───────────────────────────────
+  const handleGetNumber = async () => {
+    if (!selectedCost) { setClaimError('Please select a price tier.'); return }
 
-  const handleClaim = async (product) => {
-    const key = productKey(product.service, product.country)
-    const quantity = getQuantity(key)
+    setClaimError('')
+    setClaimSuccess('')
+    setClaiming(true)
 
-    setError('')
-    setSuccessMsg('')
-
-    if (!quantity || quantity <= 0) {
-      setError('Please enter a valid quantity (1 or more).')
-      return
-    }
-
-    setClaimingKey(key)
     try {
       const { data, error: rpcError } = await supabase.rpc('claim_phone_numbers_bulk', {
-        p_service: product.service,
-        p_country: product.country,
-        p_quantity: quantity,
+        p_service:  selectedOption.service,
+        p_country:  selectedOption.country,
+        p_quantity: 1,
       })
 
       if (rpcError) throw rpcError
 
-      setSuccessMsg(
-        `Successfully claimed ${data.claimed_count} number${data.claimed_count !== 1 ? 's' : ''} for ${data.total_cost} credit${data.total_cost !== 1 ? 's' : ''}.`
-      )
-      setQuantity(key, '1')
-      await Promise.all([refreshProfile(), fetchData()])
-      setTimeout(() => setSuccessMsg(''), 4000)
+      const num = Array.isArray(data?.numbers) ? data.numbers[0] : null
+      setClaimSuccess(`Number ${num ? num.split('|')[0] : ''} claimed successfully!`)
+
+      await Promise.all([
+        refreshProfile(),
+        fetchTiers(selectedOption),
+        fetchClaimedNumbers(),
+      ])
+
+      setTimeout(() => setClaimSuccess(''), 4000)
     } catch (err) {
-      const message = err.message || 'Failed to claim numbers'
-      if (message.includes('Insufficient credits')) {
-        setError('Insufficient Credits')
-      } else if (message.includes('Only') && message.includes('currently available')) {
-        setError(message)
-      } else if (message.includes('No numbers are available')) {
-        setError('No numbers are available for this selection right now.')
-      } else {
-        setError(message)
-      }
+      const msg = err.message || 'Failed to claim number'
+      if (msg.includes('Insufficient credits')) setClaimError('Insufficient Credits')
+      else if (msg.includes('No numbers')) setClaimError('No numbers available for this selection right now.')
+      else setClaimError(msg)
     } finally {
-      setClaimingKey(null)
+      setClaiming(false)
     }
   }
 
-  const handleNumberDeleted = (deletedId) => {
-    setClaimedNumbers((prev) => prev.filter((c) => c.id !== deletedId))
+  const handleNumberDeleted = (id) => {
+    setClaimedNumbers(prev => prev.filter(c => c.id !== id))
   }
+
+  // ── Derived ───────────────────────────────────────────────────────────────
+  const canClaim = selectedCost !== null && credits >= selectedCost && !claiming
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* ── Page header with Refresh button ───────────────────────────── */}
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        {/* ── Page header ─────────────────────────────────────────────────── */}
         <div className="flex items-start justify-between mb-8 gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-white">
-              Welcome back{profile?.email ? `, ${profile.email.split('@')[0]}` : ''}
-            </h1>
+            <h1 className="text-2xl font-bold text-white">Buy Numbers</h1>
             <p className="text-muted text-sm mt-1">
-              Claim numbers from any available category — no limit on how many you can own.
+              Get virtual numbers for Facebook verification
             </p>
           </div>
 
-          {/* Refresh button — reuses handleRefresh which calls refreshProfile
-              (updates credits in the Navbar and stat card) + fetchData
-              (updates available counts and the claimed numbers list) */}
-          <RefreshButton onRefresh={handleRefresh} />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-          <div className="stat-card">
-            <span className="text-muted text-sm">Credit Balance</span>
-            <span className="text-3xl font-bold text-white">{credits}</span>
-          </div>
-          <div className="stat-card">
-            <span className="text-muted text-sm">Your Claimed Numbers</span>
-            <span className="text-3xl font-bold text-white">{claimedNumbers.length}</span>
+          <div className="flex items-center gap-3">
+            {/* Credit counter — mirrors the reference UI */}
+            <div className="hidden sm:flex items-center gap-2 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm">
+              <span className="text-muted">Credits:</span>
+              <span className="font-bold text-danger">{credits}</span>
+            </div>
+            <RefreshButton onRefresh={handleRefresh} />
           </div>
         </div>
 
-        {error && (
-          <div className="bg-danger/10 border border-danger/30 text-danger text-sm rounded-lg px-4 py-3 mb-6">
-            {error}
+        {/* ── Buy Numbers card ─────────────────────────────────────────────── */}
+        <div className="card mb-8">
+
+          {/* Service + Country row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+
+            {/* Service — locked to Facebook */}
+            <div>
+              <label className="input-label">Service</label>
+              <div className="input-field flex items-center gap-2.5 bg-surface-light cursor-not-allowed select-none">
+                {/* Facebook "f" icon */}
+                <span className="h-5 w-5 rounded bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                  f
+                </span>
+                <span className="text-white flex-1">Facebook</span>
+                {/* Lock icon */}
+                <svg className="w-4 h-4 text-muted flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              </div>
+            </div>
+
+            {/* Country dropdown */}
+            <div>
+              <label className="input-label">Country</label>
+              <div className="relative">
+                {/* Flag shown inside the select via overlay — real flag shown beside */}
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-base leading-none">
+                  {selectedOption.flag}
+                </div>
+                <select
+                  value={selectedValue}
+                  onChange={e => setSelectedValue(e.target.value)}
+                  className="input-field pl-9 pr-8 appearance-none"
+                >
+                  {COUNTRY_OPTIONS.map(o => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none"
+                  fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
           </div>
-        )}
-        {successMsg && (
-          <div className="bg-success/10 border border-success/30 text-success text-sm rounded-lg px-4 py-3 mb-6">
-            {successMsg}
-          </div>
-        )}
 
-        {/* ── Available Numbers ────────────────────────────────────────────── */}
-        <section className="mb-10">
-          <h2 className="text-lg font-semibold text-white mb-4">Available Numbers</h2>
+          {/* ── Price tiers ─────────────────────────────────────────────────── */}
+          <div className="mb-6">
+            <p className="text-sm font-semibold text-white mb-3">Select Price Tier</p>
 
-          {loadingData ? (
-            <div className="card text-center text-muted text-sm py-10">Loading...</div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {PRODUCTS.map((product) => {
-                const key = productKey(product.service, product.country)
-                const stat = productStats[key] || { count: 0, price: null }
-                const outOfStock = stat.count === 0
-                const quantity = getQuantity(key)
-                const totalCost =
-                  stat.price !== null && typeof quantity === 'number'
-                    ? stat.price * quantity
-                    : null
-                const canAfford = totalCost !== null && credits >= totalCost
-                const isClaiming = claimingKey === key
-                const disabled =
-                  outOfStock || isClaiming || !quantity || quantity <= 0 || !canAfford
-
-                let buttonLabel = 'Claim Number'
-                if (isClaiming) buttonLabel = 'Claiming...'
-                else if (outOfStock) buttonLabel = 'Out of Stock'
-                else if (totalCost !== null && !canAfford) buttonLabel = 'Insufficient Credits'
-
-                return (
-                  <div key={key} className="card flex flex-col items-center text-center">
-                    <span className="text-4xl mb-2">{product.flag}</span>
-                    <h3 className="text-base font-semibold text-white mb-3">{product.title}</h3>
-
-                    <div className="w-full space-y-1.5 text-sm mb-4">
-                      <div className="flex justify-between">
-                        <span className="text-muted">Available</span>
-                        <span className={outOfStock ? 'text-danger font-medium' : 'text-white font-medium'}>
-                          {outOfStock
-                            ? 'Out of Stock'
-                            : `${stat.count} Number${stat.count !== 1 ? 's' : ''}`}
-                        </span>
+            {tiersLoading ? (
+              <div className="flex items-center justify-center py-10 gap-2 text-muted text-sm">
+                <div className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                Loading tiers…
+              </div>
+            ) : tiers.length === 0 ? (
+              <div className="rounded-lg border border-border bg-surface-light text-center py-10 text-muted text-sm">
+                No numbers available for this selection right now.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {tiers.map(tier => {
+                  const isSelected = selectedCost === tier.cost
+                  return (
+                    <div
+                      key={tier.cost}
+                      onClick={() => setSelectedCost(tier.cost)}
+                      role="radio"
+                      aria-checked={isSelected}
+                      tabIndex={0}
+                      onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && setSelectedCost(tier.cost)}
+                      className={`
+                        flex items-center gap-3 px-4 py-3 rounded-lg border cursor-pointer
+                        transition-colors duration-150 select-none outline-none
+                        focus-visible:ring-2 focus-visible:ring-danger/50
+                        ${isSelected
+                          ? 'border-danger bg-danger/10'
+                          : 'border-border bg-surface-light hover:border-muted hover:bg-surface'}
+                      `}
+                    >
+                      {/* Custom radio dot */}
+                      <div className={`
+                        w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0
+                        transition-colors duration-150
+                        ${isSelected ? 'border-danger' : 'border-muted'}
+                      `}>
+                        {isSelected && (
+                          <div className="w-2.5 h-2.5 rounded-full bg-danger" />
+                        )}
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted">Price</span>
-                        <span className="text-white font-medium">
-                          {stat.price !== null ? `${stat.price} Credits` : '—'}
+
+                      <span className="text-sm">
+                        <span className={isSelected ? 'text-white font-semibold' : 'text-white'}>
+                          {tier.cost} credits
                         </span>
-                      </div>
-                      {totalCost !== null && quantity > 0 && (
-                        <div className="flex justify-between pt-1 border-t border-border">
-                          <span className="text-muted">Total</span>
-                          <span className="text-white font-semibold">{totalCost} Credits</span>
-                        </div>
+                        {' '}
+                        <span className="text-muted">({tier.count} pcs)</span>
+                      </span>
+
+                      {/* Affordability warning inline */}
+                      {credits < tier.cost && (
+                        <span className="ml-auto text-xs text-danger/70 flex-shrink-0">
+                          Not enough credits
+                        </span>
                       )}
                     </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
 
-                    <label className="input-label w-full text-left">Claim Quantity</label>
-                    <input
-                      type="number"
-                      min="1"
-                      value={quantities[key] ?? '1'}
-                      onChange={(e) => setQuantity(key, e.target.value)}
-                      disabled={outOfStock || isClaiming}
-                      className="input-field text-center mb-3"
-                    />
-
-                    <button
-                      onClick={() => handleClaim(product)}
-                      disabled={disabled}
-                      className="btn-primary w-full"
-                      title={
-                        outOfStock
-                          ? 'No numbers available'
-                          : !canAfford
-                          ? 'Not enough credits'
-                          : 'Claim numbers'
-                      }
-                    >
-                      {buttonLabel}
-                    </button>
-                  </div>
-                )
-              })}
+          {/* Errors / success inside the card */}
+          {claimError && (
+            <div className="bg-danger/10 border border-danger/30 text-danger text-sm rounded-lg px-4 py-3 mb-4">
+              {claimError}
             </div>
           )}
-        </section>
+          {claimSuccess && (
+            <div className="bg-success/10 border border-success/30 text-success text-sm rounded-lg px-4 py-3 mb-4">
+              {claimSuccess}
+            </div>
+          )}
+
+          {/* ── Get Number button ─────────────────────────────────────────── */}
+          <button
+            onClick={handleGetNumber}
+            disabled={!canClaim || tiers.length === 0}
+            className={`
+              w-full flex items-center justify-center gap-2.5
+              py-3.5 rounded-lg font-semibold text-base text-white
+              transition-colors duration-150
+              ${canClaim && tiers.length > 0
+                ? 'bg-danger hover:bg-red-700 active:bg-red-800'
+                : 'bg-danger/40 cursor-not-allowed'}
+            `}
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+            </svg>
+            {claiming ? 'Getting Number…' : 'Get Number'}
+          </button>
+
+          {/* Low-credits nudge below the button */}
+          {!claiming && selectedCost !== null && credits < selectedCost && (
+            <p className="text-center text-xs text-warning mt-3">
+              You need {selectedCost} credits but only have {credits}. Contact an admin to top up.
+            </p>
+          )}
+        </div>
 
         {/* ── My Numbers ──────────────────────────────────────────────────── */}
         <section>
-          <h2 className="text-lg font-semibold text-white mb-4">
-            My Numbers {claimedNumbers.length > 0 ? `(${claimedNumbers.length})` : ''}
-          </h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-white">
+              My Numbers
+              {claimedNumbers.length > 0 && (
+                <span className="ml-2 badge-muted">{claimedNumbers.length}</span>
+              )}
+            </h2>
+          </div>
 
-          {loadingData ? (
+          {claimedLoading ? (
             <div className="card text-center text-muted text-sm py-10">
-              Loading your numbers...
+              Loading your numbers…
             </div>
           ) : claimedNumbers.length === 0 ? (
             <div className="card text-center text-muted text-sm py-10">
-              You haven't claimed any numbers yet. Claim some from the section above to get started.
+              You haven't claimed any numbers yet. Get one above to get started.
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {claimedNumbers.map((claim) => (
+              {claimedNumbers.map(claim => (
                 <ClaimedNumberCard
                   key={claim.id}
                   claimedNumber={claim}
