@@ -4,13 +4,13 @@ import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 
 export default function AdminLogin() {
-  const [email, setEmail] = useState('')
+  const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [error,    setError]    = useState('')
+  const [loading,  setLoading]  = useState(false)
 
   const { signIn, signOut } = useAuth()
-  const navigate = useNavigate()
+  const navigate             = useNavigate()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -26,6 +26,8 @@ export default function AdminLogin() {
       const { user } = await signIn(email, password)
       if (!user) throw new Error('Login succeeded but no user was returned')
 
+      // Re-verify role server-side immediately after signIn — this is the
+      // real security check, not the route guard.
       const { data: profileRow, error: profileError } = await supabase
         .from('users')
         .select('role')
@@ -35,8 +37,10 @@ export default function AdminLogin() {
       if (profileError) throw profileError
 
       if (profileRow?.role !== 'admin') {
+        // Valid credentials but not an admin — sign them back out silently.
+        // Show a generic error; do not reveal that an admin portal exists.
         await signOut()
-        setError('This account does not have admin access.')
+        setError('Incorrect email or password')
         return
       }
 
@@ -55,21 +59,22 @@ export default function AdminLogin() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="w-full max-w-md">
+
+        {/* Brand — intentionally identical to user login so the page
+            gives no visual hint that this is an admin-specific URL */}
         <div className="flex items-center justify-center gap-2.5 mb-8">
-          <div className="h-10 w-10 rounded-lg bg-surface-light border border-primary/40 flex items-center justify-center">
-            <svg className="w-5 h-5 text-primary-light" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
+          <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center font-bold text-lg text-white">
+            S
           </div>
           <span className="text-xl font-semibold text-white tracking-tight">
-            Admin Access
+            SMS Dashboard
           </span>
         </div>
 
-        <div className="card animate-fade-in border-primary/20">
-          <h1 className="text-2xl font-semibold text-white mb-1">Administrator Login</h1>
+        <div className="card animate-fade-in">
+          <h1 className="text-2xl font-semibold text-white mb-1">Staff Login</h1>
           <p className="text-muted text-sm mb-6">
-            Restricted access. Authorized personnel only.
+            Authorized access only.
           </p>
 
           {error && (
@@ -80,13 +85,13 @@ export default function AdminLogin() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="email" className="input-label">Admin email</label>
+              <label htmlFor="email" className="input-label">Email address</label>
               <input
                 id="email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@example.com"
+                onChange={e => setEmail(e.target.value)}
+                placeholder="you@example.com"
                 autoComplete="email"
                 disabled={loading}
                 className="input-field"
@@ -99,7 +104,7 @@ export default function AdminLogin() {
                 id="password"
                 type="password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
                 autoComplete="current-password"
                 disabled={loading}
@@ -107,18 +112,21 @@ export default function AdminLogin() {
                 required
               />
             </div>
-            <button type="submit" disabled={loading} className="btn-primary w-full mt-2">
-              {loading ? 'Verifying...' : 'Log In as Admin'}
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary w-full mt-2"
+            >
+              {loading ? 'Verifying...' : 'Log In'}
             </button>
           </form>
         </div>
 
-        <p className="text-center text-xs text-muted mt-6">
-          Not an admin?{' '}
-          <Link to="/login" className="text-primary-light hover:underline">
-            Go to regular login
-          </Link>
-        </p>
+        {/*
+          "Not an admin? Go to regular login" link intentionally removed.
+          No link on this page reveals the existence of a separate admin area.
+          Direct users to /login by sharing that URL with them separately.
+        */}
       </div>
     </div>
   )

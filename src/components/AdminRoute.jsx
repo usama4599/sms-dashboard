@@ -16,21 +16,21 @@ export default function AdminRoute({ children }) {
     )
   }
 
-  // No session at all -> send to the admin login page, not the regular one,
-  // since this route is reached via the admin-facing part of the app.
+  // No session → redirect to the normal user login page.
+  // Intentionally NOT redirecting to the secret admin login URL so that
+  // the admin path is never exposed in the browser address bar or network
+  // requests triggered by simply navigating to /admin.
   if (!session) {
-    return <Navigate to="/admin-login" state={{ from: location }} replace />
+    return <Navigate to="/login" state={{ from: location }} replace />
   }
 
-  // Session exists but profile hasn't loaded yet for some reason (e.g. a
-  // transient fetch error) -> treat as not-authorized rather than hanging.
+  // Session exists but profile hasn't loaded — treat as unauthorized.
   if (!profile) {
-    return <Navigate to="/admin-login" replace />
+    return <Navigate to="/login" replace />
   }
 
-  // Logged in, but not an admin -> do NOT send to /admin-login (that would
-  // imply they just need to "login again as admin"). Send them to their
-  // normal dashboard instead, since they ARE a valid, authenticated user.
+  // Logged in as a regular user who typed /admin in the URL →
+  // send them to their own dashboard, not the secret admin login.
   if (!isAdmin) {
     return <Navigate to="/dashboard" replace />
   }
