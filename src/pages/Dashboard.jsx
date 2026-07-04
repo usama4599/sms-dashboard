@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/Navbar'
@@ -14,6 +15,7 @@ const COUNTRY_OPTIONS = [
 
 export default function Dashboard() {
   const { profile, credits, refreshProfile } = useAuth()
+  const navigate = useNavigate()
 
   const [selectedValue, setSelectedValue] = useState(COUNTRY_OPTIONS[0].value)
   const [tiers, setTiers]                 = useState([])
@@ -86,7 +88,7 @@ export default function Dashboard() {
         p_quantity: 1,
       })
       if (rpcError) throw rpcError
-      const raw = Array.isArray(data?.numbers) ? data.numbers[0] : ''
+      const raw   = Array.isArray(data?.numbers) ? data.numbers[0] : ''
       const phone = raw ? raw.split(/https?:\/\//)[0].replace(/[\s|_\-]+$/, '').trim() : ''
       setClaimSuccess(`Number ${phone || 'claimed'} successfully!`)
       await Promise.all([refreshProfile(), fetchTiers(selectedOption), fetchClaimedNumbers()])
@@ -94,8 +96,8 @@ export default function Dashboard() {
     } catch (err) {
       const msg = err.message || 'Failed to claim number'
       if (msg.includes('Insufficient credits')) setClaimError('Insufficient Credits')
-      else if (msg.includes('No numbers')) setClaimError('No numbers available for this selection right now.')
-      else setClaimError(msg)
+      else if (msg.includes('No numbers'))      setClaimError('No numbers available for this selection right now.')
+      else                                       setClaimError(msg)
     } finally {
       setClaiming(false)
     }
@@ -113,20 +115,39 @@ export default function Dashboard() {
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
+        {/* ── Page header ─────────────────────────────────────────────────── */}
         <div className="flex items-start justify-between mb-8 gap-4">
           <div>
             <h1 className="text-2xl font-bold text-white">Buy Numbers</h1>
             <p className="text-muted text-sm mt-1">Get virtual numbers for Facebook verification</p>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm">
+
+          {/* Credits badge + Top Up button + Refresh button */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {/* Credits counter */}
+            <div className="hidden sm:flex items-center gap-2 bg-surface border border-border rounded-lg px-3 py-2 text-sm h-9">
               <span className="text-muted">Credits:</span>
               <span className="font-bold text-primary-light">{credits}</span>
             </div>
+
+            {/* Top Up button — same height and style as RefreshButton */}
+            <button
+              onClick={() => navigate('/top-up')}
+              className="btn-secondary !px-3 !py-2 gap-1.5"
+              title="Top up your credit balance"
+            >
+              {/* Credit card / wallet icon */}
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+              <span className="text-sm hidden sm:inline">Top Up</span>
+            </button>
+
             <RefreshButton onRefresh={handleRefresh} />
           </div>
         </div>
 
+        {/* ── Buy Numbers card ─────────────────────────────────────────────── */}
         <div className="card mb-8">
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
@@ -231,7 +252,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* ── Get Number button — uses btn-primary (same blue as Login) ── */}
           <button
             onClick={handleGetNumber}
             disabled={!canClaim || tiers.length === 0}
@@ -250,6 +270,7 @@ export default function Dashboard() {
           )}
         </div>
 
+        {/* ── My Numbers ──────────────────────────────────────────────────── */}
         <section>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-white">

@@ -10,33 +10,37 @@ import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
+import TopUp from './pages/TopUp'
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          {/* Default route */}
+          {/* Default */}
           <Route path="/" element={<Navigate to="/login" replace />} />
 
-          {/* Public routes */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/admin-login" element={<AdminLogin />} />
-
-          {/* Password reset flow — both pages must be public (user is not
-              logged in when they land on /forgot-password, and Supabase
-              handles session creation from the email link before
-              /reset-password renders its form) */}
+          {/* Public */}
+          <Route path="/login"          element={<Login />} />
+          <Route path="/signup"         element={<Signup />} />
+          <Route path="/admin-login"    element={<AdminLogin />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/reset-password"  element={<ResetPassword />} />
 
-          {/* Protected user route */}
+          {/* Protected user routes */}
           <Route
             path="/dashboard"
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/top-up"
+            element={
+              <ProtectedRoute>
+                <TopUp />
               </ProtectedRoute>
             }
           />
