@@ -7,7 +7,7 @@ import RefreshButton from '../components/RefreshButton'
 import { SERVICES, COUNTRIES, getService, getCountry } from '../lib/constants'
 
 const TABS = [
-  { id: 'users', label: 'All Users' },
+  { id: 'users',   label: 'All Users' },
   { id: 'numbers', label: 'Manage Numbers' },
   { id: 'claimed', label: 'Claimed Numbers' },
 ]
@@ -15,35 +15,40 @@ const TABS = [
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('users')
 
-  const [users, setUsers] = useState([])
-  const [phoneNumbers, setPhoneNumbers] = useState([])
+  const [users,          setUsers]          = useState([])
+  const [phoneNumbers,   setPhoneNumbers]   = useState([])
   const [claimedNumbers, setClaimedNumbers] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [loading,        setLoading]        = useState(true)
+  const [error,          setError]          = useState('')
 
-  // Search state
-  const [userSearch, setUserSearch] = useState('')
+  // Search
+  const [userSearch,   setUserSearch]   = useState('')
   const [numberSearch, setNumberSearch] = useState('')
 
-  // Bulk add form state
-  const [bulkService, setBulkService] = useState(SERVICES[0].code)
-  const [bulkCountry, setBulkCountry] = useState(COUNTRIES[0].code)
-  const [bulkCost, setBulkCost] = useState('1')
-  const [bulkNumbersText, setBulkNumbersText] = useState('')
-  const [bulkAdding, setBulkAdding] = useState(false)
-  const [bulkError, setBulkError] = useState('')
-  const [bulkResult, setBulkResult] = useState(null)
+  // Bulk add
+  const [bulkService,      setBulkService]      = useState(SERVICES[0].code)
+  const [bulkCountry,      setBulkCountry]      = useState(COUNTRIES[0].code)
+  const [bulkCost,         setBulkCost]         = useState('1')
+  const [bulkNumbersText,  setBulkNumbersText]  = useState('')
+  const [bulkAdding,       setBulkAdding]       = useState(false)
+  const [bulkError,        setBulkError]        = useState('')
+  const [bulkResult,       setBulkResult]       = useState(null)
 
-  // Delete All Available Numbers state
-  const [deletingAll, setDeletingAll] = useState(false)
-  const [deleteAllToast, setDeleteAllToast] = useState('')
-  const [deleteAllError, setDeleteAllError] = useState('')
+  // Delete all available
+  const [deletingAll,     setDeletingAll]     = useState(false)
+  const [deleteAllToast,  setDeleteAllToast]  = useState('')
+  const [deleteAllError,  setDeleteAllError]  = useState('')
+
+  // Delete all claimed
+  const [deletingAllClaimed,    setDeletingAllClaimed]    = useState(false)
+  const [deleteClaimedToast,    setDeleteClaimedToast]    = useState('')
+  const [deleteClaimedError,    setDeleteClaimedError]    = useState('')
 
   useEffect(() => {
     if (bulkService === 'usa_virtual') setBulkCountry('US')
   }, [bulkService])
 
-  // ── Core data fetch (reused by initial load AND the Refresh button) ──────
+  // ── Core fetch (reused by initial load + RefreshButton) ─────────────────
   const fetchAll = useCallback(async () => {
     setError('')
 
@@ -52,12 +57,16 @@ export default function AdminDashboard() {
         .from('users')
         .select('id, email, role, credits, created_at')
         .order('created_at', { ascending: false }),
+
+      // Fetch ALL phone_numbers (needed for correct stat cards).
+      // The Manage Numbers tab filters to available-only client-side.
       supabase
         .from('phone_numbers')
         .select(
           'id, number, country, service, cost, status, created_at, deleted_by_user_id, deleted_at'
         )
         .order('created_at', { ascending: false }),
+
       supabase
         .from('claimed_numbers')
         .select(
@@ -66,8 +75,7 @@ export default function AdminDashboard() {
         .order('claimed_at', { ascending: false }),
     ])
 
-    // Throw on any error so RefreshButton's catch shows "Failed to refresh."
-    if (usersRes.error) throw new Error(usersRes.error.message)
+    if (usersRes.error)   throw new Error(usersRes.error.message)
     setUsers(usersRes.data || [])
 
     if (numbersRes.error) throw new Error(numbersRes.error.message)
@@ -79,10 +87,9 @@ export default function AdminDashboard() {
     setLoading(false)
   }, [])
 
-  useEffect(() => {
-    fetchAll()
-  }, [fetchAll])
+  useEffect(() => { fetchAll() }, [fetchAll])
 
+  // ── Bulk Add ─────────────────────────────────────────────────────────────
   const handleBulkAdd = async (e) => {
     e.preventDefault()
     setBulkError('')
@@ -90,19 +97,13 @@ export default function AdminDashboard() {
 
     const lines = bulkNumbersText
       .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0)
+      .map(l => l.trim())
+      .filter(l => l.length > 0)
 
     const parsedCost = parseInt(bulkCost, 10)
 
-    if (lines.length === 0) {
-      setBulkError('Please paste at least one phone number (one per line).')
-      return
-    }
-    if (isNaN(parsedCost) || parsedCost <= 0) {
-      setBulkError('Cost must be a positive number')
-      return
-    }
+    if (lines.length === 0) { setBulkError('Please paste at least one phone number (one per line).'); return }
+    if (isNaN(parsedCost) || parsedCost <= 0) { setBulkError('Cost must be a positive number'); return }
 
     setBulkAdding(true)
     try {
@@ -110,11 +111,9 @@ export default function AdminDashboard() {
         p_numbers: lines,
         p_service: bulkService,
         p_country: bulkCountry,
-        p_cost: parsedCost,
+        p_cost:    parsedCost,
       })
-
       if (rpcError) throw rpcError
-
       setBulkResult({ inserted: data.inserted, duplicates: data.duplicates })
       setBulkNumbersText('')
       await fetchAll()
@@ -126,37 +125,30 @@ export default function AdminDashboard() {
   }
 
   const handleNumberDeleted = (deletedId) => {
-    setPhoneNumbers((prev) => prev.filter((n) => n.id !== deletedId))
+    setPhoneNumbers(prev => prev.filter(n => n.id !== deletedId))
   }
 
+  // ── Delete All Available ──────────────────────────────────────────────────
   const handleDeleteAllAvailable = async () => {
     setDeleteAllError('')
     setDeleteAllToast('')
 
-    const availableCountLocal = phoneNumbers.filter((n) => n.status === 'available').length
-
+    const availableCountLocal = phoneNumbers.filter(n => n.status === 'available').length
     if (availableCountLocal === 0) {
       setDeleteAllError('No available numbers to delete.')
       setTimeout(() => setDeleteAllError(''), 3000)
       return
     }
 
-    const confirmed = window.confirm(
-      'Delete all available numbers? This action cannot be undone.'
-    )
-    if (!confirmed) return
+    if (!window.confirm('Delete all available numbers? This action cannot be undone.')) return
 
     setDeletingAll(true)
     try {
       const { data, error: rpcError } = await supabase.rpc('admin_delete_available_numbers')
       if (rpcError) throw rpcError
-
       await fetchAll()
-
       const count = data?.deleted_count ?? 0
-      setDeleteAllToast(
-        `Successfully deleted ${count} available number${count !== 1 ? 's' : ''}.`
-      )
+      setDeleteAllToast(`Successfully deleted ${count} available number${count !== 1 ? 's' : ''}.`)
       setTimeout(() => setDeleteAllToast(''), 3500)
     } catch (err) {
       setDeleteAllError(err.message || 'Failed to delete available numbers')
@@ -166,30 +158,78 @@ export default function AdminDashboard() {
     }
   }
 
-  const totalCreditsInCirculation = users.reduce((sum, u) => sum + (u.credits || 0), 0)
-  const availableCount     = phoneNumbers.filter((n) => n.status === 'available').length
-  const claimedCount       = phoneNumbers.filter((n) => n.status === 'claimed').length
-  const deletedByUserCount = phoneNumbers.filter((n) => n.status === 'deleted_by_user').length
+  // ── Delete All Claimed Numbers (claimed_numbers table only) ───────────────
+  // Deletes every row from claimed_numbers.
+  // phone_numbers.status stays 'claimed' — numbers never return to Available.
+  // User credits are never touched.
+  const handleDeleteAllClaimed = async () => {
+    setDeleteClaimedError('')
+    setDeleteClaimedToast('')
 
-  const serviceStats = SERVICES.map((s) => ({
+    if (claimedNumbers.length === 0) {
+      setDeleteClaimedError('There are no claimed numbers to delete.')
+      setTimeout(() => setDeleteClaimedError(''), 3000)
+      return
+    }
+
+    const confirmed = window.confirm(
+      '⚠️ Delete All Claimed Numbers?\n\n' +
+      'This will permanently remove ALL claimed numbers from the Admin Dashboard.\n\n' +
+      '• Credits will NOT be refunded.\n' +
+      '• Numbers will NOT return to Available.\n' +
+      '• This action cannot be undone.\n\n' +
+      'Are you sure?'
+    )
+    if (!confirmed) return
+
+    setDeletingAllClaimed(true)
+    try {
+      const { data, error: rpcError } = await supabase.rpc('admin_delete_all_claimed_numbers')
+      if (rpcError) throw rpcError
+      // Remove claimed records from local state immediately.
+      setClaimedNumbers([])
+      const count = data?.deleted_count ?? 0
+      setDeleteClaimedToast(`All claimed numbers deleted successfully. (${count} record${count !== 1 ? 's' : ''} removed)`)
+      setTimeout(() => setDeleteClaimedToast(''), 4000)
+    } catch (err) {
+      setDeleteClaimedError(err.message || 'Failed to delete claimed numbers')
+      setTimeout(() => setDeleteClaimedError(''), 4000)
+    } finally {
+      setDeletingAllClaimed(false)
+    }
+  }
+
+  // ── Derived stats (from full phoneNumbers array) ──────────────────────────
+  const totalCreditsInCirculation = users.reduce((sum, u) => sum + (u.credits || 0), 0)
+  const availableCount     = phoneNumbers.filter(n => n.status === 'available').length
+  const claimedCount       = phoneNumbers.filter(n => n.status === 'claimed').length
+  const deletedByUserCount = phoneNumbers.filter(n => n.status === 'deleted_by_user').length
+
+  const serviceStats = SERVICES.map(s => ({
     ...s,
-    available: phoneNumbers.filter((n) => n.service === s.code && n.status === 'available').length,
-    claimed:   phoneNumbers.filter((n) => n.service === s.code && n.status === 'claimed').length,
+    available: phoneNumbers.filter(n => n.service === s.code && n.status === 'available').length,
+    claimed:   phoneNumbers.filter(n => n.service === s.code && n.status === 'claimed').length,
   }))
 
-  // ── Filtered lists (instant, client-side) ────────────────────────────────
+  // ── Filtered lists ────────────────────────────────────────────────────────
+
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase()
     if (!q) return users
     return users.filter(
-      (u) => u.email?.toLowerCase().includes(q) || u.id?.toLowerCase().includes(q)
+      u => u.email?.toLowerCase().includes(q) || u.id?.toLowerCase().includes(q)
     )
   }, [users, userSearch])
 
+  // Manage Numbers shows ONLY available numbers.
+  // When a user claims a number its status becomes 'claimed' and it
+  // immediately drops out of this list on the next fetchAll() call
+  // (triggered by the RefreshButton or any bulk-add/delete action).
   const filteredPhoneNumbers = useMemo(() => {
+    const availableOnly = phoneNumbers.filter(n => n.status === 'available')
     const q = numberSearch.trim().toLowerCase()
-    if (!q) return phoneNumbers
-    return phoneNumbers.filter((n) => {
+    if (!q) return availableOnly
+    return availableOnly.filter(n => {
       const serviceLabel = getService(n.service).label.toLowerCase()
       const countryLabel = getCountry(n.country).label.toLowerCase()
       return (
@@ -197,8 +237,7 @@ export default function AdminDashboard() {
         n.service?.toLowerCase().includes(q) ||
         serviceLabel.includes(q) ||
         n.country?.toLowerCase().includes(q) ||
-        countryLabel.includes(q) ||
-        n.status?.toLowerCase().includes(q)
+        countryLabel.includes(q)
       )
     })
   }, [phoneNumbers, numberSearch])
@@ -208,7 +247,8 @@ export default function AdminDashboard() {
       <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* ── Page header with Refresh button ───────────────────────────── */}
+
+        {/* ── Page header ──────────────────────────────────────────────────── */}
         <div className="flex items-start justify-between mb-8 gap-4">
           <div>
             <h1 className="text-2xl font-semibold text-white">Admin Dashboard</h1>
@@ -216,13 +256,10 @@ export default function AdminDashboard() {
               Manage users, credits, and the phone number pool.
             </p>
           </div>
-
-          {/* Refresh button — re-runs fetchAll(), updating all four datasets:
-              stats cards, users list, manage-numbers list, claimed list */}
           <RefreshButton onRefresh={fetchAll} />
         </div>
 
-        {/* Stat cards */}
+        {/* ── Stat cards ───────────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div className="stat-card">
             <span className="text-muted text-sm">Total Users</span>
@@ -242,7 +279,6 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Deleted-by-user banner */}
         {deletedByUserCount > 0 && (
           <div className="card mb-6 flex items-center gap-3 py-3">
             <span className="badge bg-warning/10 text-warning border border-warning/20">
@@ -260,9 +296,9 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* Tabs */}
+        {/* ── Tabs ─────────────────────────────────────────────────────────── */}
         <div className="flex gap-2 border-b border-border mb-6 overflow-x-auto">
-          {TABS.map((tab) => (
+          {TABS.map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
@@ -281,7 +317,9 @@ export default function AdminDashboard() {
           <div className="card text-center text-muted text-sm py-10">Loading admin data...</div>
         ) : (
           <>
-            {/* ── ALL USERS ─────────────────────────────────────────────── */}
+            {/* ──────────────────────────────────────────────────────────────
+                ALL USERS TAB
+            ────────────────────────────────────────────────────────────── */}
             {activeTab === 'users' && (
               <section>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
@@ -295,7 +333,7 @@ export default function AdminDashboard() {
                     <input
                       type="text"
                       value={userSearch}
-                      onChange={(e) => setUserSearch(e.target.value)}
+                      onChange={e => setUserSearch(e.target.value)}
                       placeholder="Search by email or user ID..."
                       className="input-field !pl-9"
                     />
@@ -317,7 +355,7 @@ export default function AdminDashboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredUsers.map((u) => (
+                        {filteredUsers.map(u => (
                           <UserRow key={u.id} user={u} onCreditsUpdated={fetchAll} />
                         ))}
                       </tbody>
@@ -327,22 +365,25 @@ export default function AdminDashboard() {
               </section>
             )}
 
-            {/* ── MANAGE NUMBERS ────────────────────────────────────────── */}
+            {/* ──────────────────────────────────────────────────────────────
+                MANAGE NUMBERS TAB
+                Shows ONLY available numbers.
+                Claimed numbers are intentionally excluded — they appear in
+                the Claimed Numbers tab instead.
+            ────────────────────────────────────────────────────────────── */}
             {activeTab === 'numbers' && (
               <section>
-                {/* Per-service quick stats */}
+                {/* Per-service stats */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                  {serviceStats.map((s) => (
+                  {serviceStats.map(s => (
                     <div key={s.code} className="card">
                       <h3 className="text-sm font-semibold text-white mb-2">{s.label}</h3>
                       <div className="flex items-center gap-4 text-sm">
                         <span className="text-muted">
-                          Available:{' '}
-                          <span className="text-success font-semibold">{s.available}</span>
+                          Available: <span className="text-success font-semibold">{s.available}</span>
                         </span>
                         <span className="text-muted">
-                          Claimed:{' '}
-                          <span className="text-primary-light font-semibold">{s.claimed}</span>
+                          Claimed: <span className="text-primary-light font-semibold">{s.claimed}</span>
                         </span>
                       </div>
                     </div>
@@ -374,11 +415,11 @@ export default function AdminDashboard() {
                         <label className="input-label">Service</label>
                         <select
                           value={bulkService}
-                          onChange={(e) => setBulkService(e.target.value)}
+                          onChange={e => setBulkService(e.target.value)}
                           disabled={bulkAdding}
                           className="input-field"
                         >
-                          {SERVICES.map((s) => (
+                          {SERVICES.map(s => (
                             <option key={s.code} value={s.code}>{s.label}</option>
                           ))}
                         </select>
@@ -395,11 +436,11 @@ export default function AdminDashboard() {
                         ) : (
                           <select
                             value={bulkCountry}
-                            onChange={(e) => setBulkCountry(e.target.value)}
+                            onChange={e => setBulkCountry(e.target.value)}
                             disabled={bulkAdding}
                             className="input-field"
                           >
-                            {COUNTRIES.map((c) => (
+                            {COUNTRIES.map(c => (
                               <option key={c.code} value={c.code}>{c.flag} {c.label}</option>
                             ))}
                           </select>
@@ -411,7 +452,7 @@ export default function AdminDashboard() {
                           type="number"
                           min="1"
                           value={bulkCost}
-                          onChange={(e) => setBulkCost(e.target.value)}
+                          onChange={e => setBulkCost(e.target.value)}
                           disabled={bulkAdding}
                           className="input-field"
                           required
@@ -423,7 +464,7 @@ export default function AdminDashboard() {
                       <label className="input-label">Phone Numbers (one per line)</label>
                       <textarea
                         value={bulkNumbersText}
-                        onChange={(e) => setBulkNumbersText(e.target.value)}
+                        onChange={e => setBulkNumbersText(e.target.value)}
                         placeholder={'+12025550111\n+12025550112\n+12025550113'}
                         disabled={bulkAdding}
                         rows={8}
@@ -438,7 +479,7 @@ export default function AdminDashboard() {
                   </form>
                 </div>
 
-                {/* Delete All Available toasts */}
+                {/* Delete All Available — toasts */}
                 {deleteAllToast && (
                   <div className="bg-success/10 border border-success/30 text-success text-sm rounded-lg px-4 py-3 mb-4 animate-fade-in">
                     {deleteAllToast}
@@ -451,8 +492,9 @@ export default function AdminDashboard() {
                 )}
 
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                  {/* Heading: "Available Numbers" — makes it clear claimed are excluded */}
                   <h2 className="text-lg font-semibold text-white">
-                    All Numbers ({filteredPhoneNumbers.length})
+                    Available Numbers ({filteredPhoneNumbers.length})
                   </h2>
 
                   <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
@@ -463,12 +505,11 @@ export default function AdminDashboard() {
                       <input
                         type="text"
                         value={numberSearch}
-                        onChange={(e) => setNumberSearch(e.target.value)}
+                        onChange={e => setNumberSearch(e.target.value)}
                         placeholder="Search number, service, or country..."
                         className="input-field !pl-9"
                       />
                     </div>
-
                     <button
                       onClick={handleDeleteAllAvailable}
                       disabled={deletingAll}
@@ -482,9 +523,9 @@ export default function AdminDashboard() {
 
                 {filteredPhoneNumbers.length === 0 ? (
                   <div className="card text-center text-muted text-sm py-10">
-                    {phoneNumbers.length === 0
-                      ? 'No numbers added yet. Use the form above to add some.'
-                      : 'No numbers match your search.'}
+                    {phoneNumbers.filter(n => n.status === 'available').length === 0
+                      ? 'No available numbers. Use the Bulk Add form above to add some.'
+                      : 'No available numbers match your search.'}
                   </div>
                 ) : (
                   <div className="table-wrap">
@@ -501,7 +542,7 @@ export default function AdminDashboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredPhoneNumbers.map((n) => (
+                        {filteredPhoneNumbers.map(n => (
                           <PhoneNumberRow
                             key={n.id}
                             phoneNumber={n}
@@ -515,12 +556,41 @@ export default function AdminDashboard() {
               </section>
             )}
 
-            {/* ── CLAIMED NUMBERS ───────────────────────────────────────── */}
+            {/* ──────────────────────────────────────────────────────────────
+                CLAIMED NUMBERS TAB
+                Shows claimed_numbers records (which user claimed what + when).
+                "Delete All Claimed Numbers" purges these records only —
+                phone_numbers.status stays 'claimed', credits are untouched.
+            ────────────────────────────────────────────────────────────── */}
             {activeTab === 'claimed' && (
               <section>
-                <h2 className="text-lg font-semibold text-white mb-4">
-                  All Claimed Numbers ({claimedNumbers.length})
-                </h2>
+                {/* Header row with Delete All button */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                  <h2 className="text-lg font-semibold text-white">
+                    All Claimed Numbers ({claimedNumbers.length})
+                  </h2>
+                  <button
+                    onClick={handleDeleteAllClaimed}
+                    disabled={deletingAllClaimed}
+                    className="btn-danger whitespace-nowrap"
+                    title="Permanently remove all claimed number records (no refunds)"
+                  >
+                    {deletingAllClaimed ? 'Deleting...' : 'Delete All Claimed Numbers'}
+                  </button>
+                </div>
+
+                {/* Toasts for the claimed-delete action */}
+                {deleteClaimedToast && (
+                  <div className="bg-success/10 border border-success/30 text-success text-sm rounded-lg px-4 py-3 mb-4 animate-fade-in">
+                    {deleteClaimedToast}
+                  </div>
+                )}
+                {deleteClaimedError && (
+                  <div className="bg-danger/10 border border-danger/30 text-danger text-sm rounded-lg px-4 py-3 mb-4 animate-fade-in">
+                    {deleteClaimedError}
+                  </div>
+                )}
+
                 {claimedNumbers.length === 0 ? (
                   <div className="card text-center text-muted text-sm py-10">
                     No numbers have been claimed yet.
@@ -539,7 +609,7 @@ export default function AdminDashboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        {claimedNumbers.map((c) => {
+                        {claimedNumbers.map(c => {
                           const service = getService(c.phone_numbers?.service)
                           const country = getCountry(c.phone_numbers?.country)
                           return (
