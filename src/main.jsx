@@ -5,9 +5,11 @@ import './index.css'
 
 // Apply saved theme before first paint (default: dark)
 try {
-  document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'
+  const saved = localStorage.getItem('theme')
+  const legacy = { dark: 'ocean-sapphire', light: 'baby-pink' }
+  document.documentElement.dataset.theme = legacy[saved] || saved || 'baby-pink'
 } catch {
-  document.documentElement.dataset.theme = 'dark'
+  document.documentElement.dataset.theme = 'baby-pink'
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(

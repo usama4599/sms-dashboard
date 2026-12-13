@@ -1,36 +1,63 @@
 
 /* ── Theme variables ─────────────────────────────────────────────────────── */
-:root, [data-theme='dark'] {
-  --c-background: 11 15 25;
-  --c-surface: 17 24 39;
-  --c-surface-light: 26 34 51;
-  --c-border: 31 41 55;
-  --c-muted: 156 163 175;
-  color-scheme: dark;
+:root, [data-theme='baby-pink'] {
+  --c-background: 253 242 248; --c-surface: 255 255 255; --c-surface-light: 252 231 243;
+  --c-border: 249 212 229; --c-muted: 157 92 122;
+  --c-primary: 236 72 153; --c-primary-hover: 219 39 119; --c-primary-light: 244 114 182;
+  --hero-from: #f9a8d4; --hero-to: #ec4899; color-scheme: light;
 }
-[data-theme='light'] {
-  --c-background: 241 245 249;
-  --c-surface: 255 255 255;
-  --c-surface-light: 241 245 249;
-  --c-border: 226 232 240;
-  --c-muted: 100 116 139;
-  color-scheme: light;
+[data-theme='midnight-gold'] {
+  --c-background: 12 10 6; --c-surface: 24 20 12; --c-surface-light: 36 30 18;
+  --c-border: 58 48 28; --c-muted: 180 160 120;
+  --c-primary: 217 164 65; --c-primary-hover: 180 130 40; --c-primary-light: 234 195 106;
+  --hero-from: #92400e; --hero-to: #451a03; color-scheme: dark;
 }
-[data-theme='light'] body { color: #0f172a; }
-[data-theme='light'] .text-white { color: #0f172a !important; }
-[data-theme='light'] .btn-primary,
-[data-theme='light'] .bg-primary,
-[data-theme='light'] .bg-success { color: #ffffff !important; }
-[data-theme='light'] .card { box-shadow: 0 4px 24px 0 rgba(15, 23, 42, 0.08); }
-[data-theme='light'] .input-field { color: #0f172a; }
+[data-theme='royal-purple'] {
+  --c-background: 15 8 32; --c-surface: 26 16 52; --c-surface-light: 40 26 74;
+  --c-border: 62 44 104; --c-muted: 178 164 214;
+  --c-primary: 139 92 246; --c-primary-hover: 124 58 237; --c-primary-light: 167 139 250;
+  --hero-from: #7c3aed; --hero-to: #4c1d95; color-scheme: dark;
+}
+[data-theme='emerald-noir'] {
+  --c-background: 4 18 14; --c-surface: 8 32 25; --c-surface-light: 13 48 38;
+  --c-border: 22 72 57; --c-muted: 140 190 170;
+  --c-primary: 16 185 129; --c-primary-hover: 5 150 105; --c-primary-light: 52 211 153;
+  --hero-from: #059669; --hero-to: #022c22; color-scheme: dark;
+}
+[data-theme='ocean-sapphire'] {
+  --c-background: 6 17 36; --c-surface: 11 30 58; --c-surface-light: 17 44 82;
+  --c-border: 28 66 116; --c-muted: 148 184 224;
+  --c-primary: 2 132 199; --c-primary-hover: 3 105 161; --c-primary-light: 56 189 248;
+  --hero-from: #0284c7; --hero-to: #082f49; color-scheme: dark;
+}
+[data-theme='pearl-gold'] {
+  --c-background: 250 247 240; --c-surface: 255 255 255; --c-surface-light: 245 238 222;
+  --c-border: 232 220 192; --c-muted: 140 124 92;
+  --c-primary: 180 138 44; --c-primary-hover: 154 116 34; --c-primary-light: 201 162 39;
+  --hero-from: #e7c873; --hero-to: #b48a2c; color-scheme: light;
+}
+[data-theme='ruby-crimson'] {
+  --c-background: 28 6 10; --c-surface: 46 10 17; --c-surface-light: 66 16 25;
+  --c-border: 96 26 38; --c-muted: 214 160 168;
+  --c-primary: 220 38 38; --c-primary-hover: 185 28 28; --c-primary-light: 248 113 113;
+  --hero-from: #dc2626; --hero-to: #450a0a; color-scheme: dark;
+}
+/* Light themes: dark text where components hardcode white */
+[data-theme='baby-pink'] body, [data-theme='pearl-gold'] body { color: #1f2937; }
+[data-theme='baby-pink'] .text-white, [data-theme='pearl-gold'] .text-white { color: #1f2937 !important; }
+[data-theme='baby-pink'] .btn-primary, [data-theme='pearl-gold'] .btn-primary,
+[data-theme='baby-pink'] .bg-primary, [data-theme='pearl-gold'] .bg-primary,
+[data-theme='baby-pink'] .bg-success, [data-theme='pearl-gold'] .bg-success { color: #ffffff !important; }
+[data-theme='baby-pink'] .card, [data-theme='pearl-gold'] .card { box-shadow: 0 4px 24px 0 rgba(15, 23, 42, 0.08); }
+[data-theme='baby-pink'] .input-field, [data-theme='pearl-gold'] .input-field { color: #1f2937; }
 
 /* ── Professional polish ─────────────────────────────────────────────────── */
 .brand-gradient {
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
   color: #ffffff !important;
 }
 .hero-gradient {
-  background: linear-gradient(135deg, #1d4ed8 0%, #6d28d9 100%);
+  background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
   color: #ffffff;
 }
 .hero-gradient .text-white { color: #ffffff !important; }
