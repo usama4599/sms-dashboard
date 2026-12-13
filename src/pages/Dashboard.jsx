@@ -570,15 +570,20 @@ export default function Dashboard() {
                   <h3 className="text-lg font-semibold text-white mb-1">Available Services</h3>
                   <p className="text-muted text-sm mb-4">Ye services hamare paas available hain:</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {SERVICES.map(svc => {
+                    {SERVICES.flatMap(svc => {
                       const info = stockByService[svc.code]
-                      const count = info?.count ?? 0
-                      const price = info?.minCost ?? null
+                      const tiers = info?.tierList?.length
+                        ? [...info.tierList].sort((a, b) => a.cost - b.cost)
+                        : [{ cost: null, count: 0 }]
+                      return tiers.map(tier => ({ svc, tier }))
+                    }).map(({ svc, tier }) => {
+                      const count = tier.count
+                      const price = tier.cost
                       return (
-                        <div key={svc.code} className="rounded-lg border border-border bg-surface-light p-4 flex items-center justify-between gap-3">
+                        <div key={`${svc.code}:${price}`} className="rounded-lg border border-border bg-surface-light p-4 flex items-center justify-between gap-3">
                           <div>
-                            <p className="font-semibold text-white">{svc.label}</p>
-                            <p className="text-sm text-muted">{price !== null ? `${info.tiers > 1 ? 'from ' : ''}${price} credits` : 'Not available right now'}</p>
+                            <p className="font-semibold text-white">{svc.label}{price !== null ? ` — ${price} credits` : ''}</p>
+                            <p className="text-sm text-muted">{price !== null ? `${price} credits` : 'Not available right now'}</p>
                           </div>
                           {count > 0
                             ? <span className="badge-success text-xs flex-shrink-0">{count} in stock</span>

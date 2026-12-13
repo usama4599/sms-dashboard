@@ -28,9 +28,10 @@ export default function Landing() {
       if (!data) return
       const by = {}
       for (const row of data) {
-        const info = by[row.service] || { count: 0, minCost: null }
+        const info = by[row.service] || { count: 0, minCost: null, tierList: [] }
         info.count += Number(row.available_count || 0)
         info.minCost = info.minCost === null ? Number(row.cost) : Math.min(info.minCost, Number(row.cost))
+        info.tierList.push({ cost: Number(row.cost), count: Number(row.available_count || 0) })
         by[row.service] = info
       }
       setStock(by)
@@ -112,11 +113,16 @@ export default function Landing() {
                 LIVE STOCK BOARD
               </p>
               <ul className="mt-3 divide-y divide-white/20">
-                {SERVICES.map(svc => {
-                  const count = stock[svc.code]?.count ?? 0
+                {SERVICES.flatMap(svc => {
+                  const tiers = stock[svc.code]?.tierList?.length
+                    ? [...stock[svc.code].tierList].sort((a, b) => a.cost - b.cost)
+                    : [{ cost: null, count: 0 }]
+                  return tiers.map(tier => ({ svc, tier }))
+                }).map(({ svc, tier }) => {
+                  const count = tier.count
                   return (
-                    <li key={svc.code} className="flex items-center justify-between gap-3 py-2">
-                      <span className="text-white/95 text-sm sm:text-base">{svc.label}</span>
+                    <li key={`${svc.code}:${tier.cost}`} className="flex items-center justify-between gap-3 py-2">
+                      <span className="text-white/95 text-sm sm:text-base">{svc.label}{tier.cost !== null ? ` — ${tier.cost} credits` : ''}</span>
                       {count > 0
                         ? <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-primary">{count} left</span>
                         : <span className="rounded-full bg-white/25 px-3 py-1 text-xs font-semibold text-white">Out of stock</span>}
@@ -189,14 +195,18 @@ export default function Landing() {
             Product choose karein, Sign In karke quantity select karein aur buy karein. Credential purchase ke baad Orders me reveal hota hai — pehle hidden rehta hai.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {SERVICES.map(svc => {
-              const info = stock[svc.code]
-              const count = info?.count ?? 0
-              const price = info?.minCost ?? null
+            {SERVICES.flatMap(svc => {
+              const tiers = stock[svc.code]?.tierList?.length
+                ? [...stock[svc.code].tierList].sort((a, b) => a.cost - b.cost)
+                : [{ cost: null, count: 0 }]
+              return tiers.map(tier => ({ svc, tier }))
+            }).map(({ svc, tier }) => {
+              const count = tier.count
+              const price = tier.cost
               return (
-                <div key={svc.code} className="product-card rounded-2xl border border-border bg-surface-light p-4 flex flex-col gap-3">
+                <div key={`${svc.code}:${price}`} className="product-card rounded-2xl border border-border bg-surface-light p-4 flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold text-white text-sm">{svc.label}</p>
+                    <p className="font-semibold text-white text-sm">{svc.label}{price !== null ? ` — ${price} credits` : ''}</p>
                     {count > 0
                       ? <span className="badge-success text-xs flex-shrink-0">{count} left</span>
                       : <span className="badge-muted text-xs flex-shrink-0">Out of stock</span>}
