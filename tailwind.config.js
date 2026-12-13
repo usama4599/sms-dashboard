@@ -7,16 +7,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#0B0F19',
-        surface: '#111827',
-        'surface-light': '#1A2233',
-        border: '#1F2937',
+        background: 'rgb(var(--c-background) / <alpha-value>)',
+        surface: 'rgb(var(--c-surface) / <alpha-value>)',
+        'surface-light': 'rgb(var(--c-surface-light) / <alpha-value>)',
+        border: 'rgb(var(--c-border) / <alpha-value>)',
         primary: {
           DEFAULT: '#2563EB',
           hover: '#1D4ED8',
           light: '#3B82F6',
         },
-        muted: '#9CA3AF',
+        muted: 'rgb(var(--c-muted) / <alpha-value>)',
         success: '#22C55E',
         danger: '#EF4444',
         warning: '#F59E0B',
