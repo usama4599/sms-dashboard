@@ -85,6 +85,7 @@ export default function Dashboard() {
   const [buyingService, setBuyingService] = useState(null)
   const [activeTab,     setActiveTab]     = useState('home')
   const [quantities,    setQuantities]    = useState({})
+  const [selectedPrices, setSelectedPrices] = useState({})
   const [claimedNumbers,  setClaimedNumbers]  = useState([])
   const [claimedLoading,  setClaimedLoading]  = useState(true)
 
@@ -666,64 +667,75 @@ export default function Dashboard() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {SERVICES.flatMap(svc => {
+                    {SERVICES.map(svc => {
                       const info = stockByService[svc.code]
                       const tiers = info?.tierList?.length
                         ? [...info.tierList].sort((a, b) => a.cost - b.cost)
-                        : [{ cost: null, count: 0 }]
-                      return tiers.map(tier => ({ svc, info, tier }))
-                    }).map(({ svc, info, tier }) => {
-                      const count  = tier.count
-                      const price  = tier.cost
-                      const cardKey = `${svc.code}:${price}`
-                      const buying = buyingService === cardKey
+                        : []
+                      const totalStock = info?.count ?? 0
+                      const price = tiers.some(t => t.cost === selectedPrices[svc.code])
+                        ? selectedPrices[svc.code]
+                        : (tiers[0]?.cost ?? null)
+                      const tier = tiers.find(t => t.cost === price)
+                      const count = tier?.count ?? 0
+                      const buying = buyingService === `${svc.code}:${price}`
+                      const qty = Math.min(quantities[svc.code] || 1, Math.max(count, 1))
+                      const total = price !== null ? price * qty : null
+                      const setQty = (v) => setQuantities(q => ({ ...q, [svc.code]: Math.max(1, Math.min(v, Math.max(count, 1))) }))
                       return (
-                        <div key={cardKey} className="product-card rounded-lg border border-border bg-surface-light p-4 flex flex-col gap-3">
+                        <div key={svc.code} className="product-card rounded-lg border border-border bg-surface-light p-4 flex flex-col gap-3">
                           <div className="flex items-start justify-between gap-2">
-                            <p className="font-semibold text-white">{svc.label}{price !== null && info.tiers > 1 ? ` — ${price} credits` : ''}</p>
-                            {count > 0
-                              ? <span className="badge-success text-xs flex-shrink-0">{info.count} in stock{info.tiers > 1 ? ` · ${count} at this price` : ''}</span>
+                            <p className="font-semibold text-white">{svc.label}</p>
+                            {totalStock > 0
+                              ? <span className="badge-success text-xs flex-shrink-0">{totalStock} in stock</span>
                               : <span className="badge-muted text-xs flex-shrink-0">Out of stock</span>}
                           </div>
-                          <p className="text-sm text-muted">
-                            {price !== null
-                              ? <span className="text-white font-semibold">{price} credits</span>
-                              : 'Not available right now'}
-                          </p>
-                          {(() => {
-                            const qty = Math.min(quantities[cardKey] || 1, Math.max(count, 1))
-                            const total = price !== null ? price * qty : null
-                            const setQty = (v) => setQuantities(q => ({ ...q, [cardKey]: Math.max(1, Math.min(v, Math.max(count, 1))) }))
-                            return (
-                              <>
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-xs text-muted">Quantity</span>
-                                  <div className="flex items-center gap-1">
-                                    <button onClick={() => setQty(qty - 1)} disabled={count === 0 || qty <= 1}
-                                      className="h-8 w-8 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">−</button>
-                                    <input
-                                      type="number" min="1" max={Math.max(count, 1)} value={qty}
-                                      onChange={e => setQty(parseInt(e.target.value, 10) || 1)}
-                                      disabled={count === 0}
-                                      className="input-field !w-16 !py-1.5 text-center"
-                                    />
-                                    <button onClick={() => setQty(qty + 1)} disabled={count === 0 || qty >= count}
-                                      className="h-8 w-8 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">+</button>
-                                  </div>
-                                </div>
-                                {total !== null && credits < total && (
-                                  <p className="text-xs text-danger/80">Not enough credits — top up in Wallet to buy.</p>
-                                )}
-                                <button
-                                  onClick={() => handleBuyProduct(svc, price, qty, total)}
-                                  disabled={count === 0 || price === null || credits < total || buyingService !== null}
-                                  className="btn-primary w-full mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                  {buying ? 'Buying…' : count === 0 ? 'Out of Stock' : `Buy ${qty} for ${total} credits`}
-                                </button>
-                              </>
-                            )
-                          })()}
+                          {tiers.length > 0 ? (
+                            <div>
+                              <label className="block text-xs text-muted mb-1.5">Choose Price</label>
+                              <select
+                                value={price}
+                                onChange={e => {
+                                  setSelectedPrices(sp => ({ ...sp, [svc.code]: Number(e.target.value) }))
+                                  setQuantities(q => ({ ...q, [svc.code]: 1 }))
+                                }}
+                                className="input-field w-full"
+                              >
+                                {tiers.map(t => (
+                                  <option key={t.cost} value={t.cost}>
+                                    {t.cost} credits — {t.count} available
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          ) : (
+                            <p className="text-sm text-muted">Not available right now</p>
+                          )}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs text-muted">Quantity</span>
+                            <div className="flex items-center gap-1">
+                              <button onClick={() => setQty(qty - 1)} disabled={count === 0 || qty <= 1}
+                                className="h-8 w-8 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">−</button>
+                              <input
+                                type="number" min="1" max={Math.max(count, 1)} value={qty}
+                                onChange={e => setQty(parseInt(e.target.value, 10) || 1)}
+                                disabled={count === 0}
+                                className="input-field !w-16 !py-1.5 text-center"
+                              />
+                              <button onClick={() => setQty(qty + 1)} disabled={count === 0 || qty >= count}
+                                className="h-8 w-8 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">+</button>
+                            </div>
+                          </div>
+                          {total !== null && credits < total && (
+                            <p className="text-xs text-danger/80">Not enough credits — top up in Wallet to buy.</p>
+                          )}
+                          <button
+                            onClick={() => handleBuyProduct(svc, price, qty, total)}
+                            disabled={count === 0 || price === null || credits < total || buyingService !== null}
+                            className="btn-primary w-full mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {buying ? 'Buying…' : count === 0 ? 'Out of Stock' : `Buy ${qty} for ${total} credits`}
+                          </button>
                         </div>
                       )
                     })}
