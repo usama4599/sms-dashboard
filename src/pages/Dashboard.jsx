@@ -137,6 +137,7 @@ export default function Dashboard() {
     const { data } = await supabase
       .from('claimed_numbers')
       .select('id, number, cost_paid, claimed_at, service')
+      .eq('user_hidden', false)
       .order('claimed_at', { ascending: false })
     setClaimedNumbers(data || [])
     setClaimedLoading(false)

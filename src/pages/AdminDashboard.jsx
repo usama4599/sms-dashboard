@@ -65,6 +65,7 @@ export default function AdminDashboard() {
       supabase
         .from('claimed_numbers')
         .select('id, number, cost_paid, claimed_at, service, user_id, users(email)')
+        .eq('admin_hidden', false)
         .order('claimed_at', { ascending: false }),
     ])
 
@@ -188,7 +189,8 @@ export default function AdminDashboard() {
     }
     const confirmed = window.confirm(
       '⚠️ Delete All Sold Products?\n\n' +
-      'This will permanently remove ALL sold product records from the Admin Dashboard.\n\n' +
+      'This will remove ALL sold product records from the Admin Dashboard only.\n' +
+      'Buyers will still see their products in their Orders.\n\n' +
       '• Credits will NOT be refunded.\n' +
       '• Products will NOT return to Available.\n' +
       '• This action cannot be undone.\n\n' +
