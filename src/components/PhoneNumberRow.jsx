@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { getService, getCountry } from '../lib/constants'
+import { getService } from '../lib/constants'
 
 export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
   // ── Existing delete state (unchanged) ─────────────────────────────────────
@@ -20,7 +20,6 @@ export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
   const isDeletedByUser = phoneNumber.status === 'deleted_by_user'
   const isAvailable     = phoneNumber.status === 'available'
 
-  const country = getCountry(phoneNumber.country)
   const service = getService(phoneNumber.service)
 
   // ── Delete (existing logic — unchanged) ───────────────────────────────────
@@ -40,7 +39,7 @@ export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
       if (deleteError) throw deleteError
       onDeleted?.(phoneNumber.id)
     } catch (err) {
-      setDeleteError(err.message || 'Failed to delete number')
+      setDeleteError(err.message || 'Failed to delete product')
       setDeleting(false)
       setConfirming(false)
     }
@@ -106,11 +105,6 @@ export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
       {/* Service */}
       <td>
         <span className="badge-primary">{service.label}</span>
-      </td>
-
-      {/* Country */}
-      <td>
-        <span className="badge-muted">{country.flag} {country.label}</span>
       </td>
 
       {/* Cost — editable for Available rows only */}
@@ -199,7 +193,7 @@ export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
             )}
           </div>
         ) : isClaimed ? (
-          <span className="badge-danger">Claimed</span>
+          <span className="badge-danger">Sold</span>
         ) : (
           <span className="badge-success">Available</span>
         )}
@@ -225,9 +219,9 @@ export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
               : 'btn-danger !px-2.5 !py-1.5 text-xs'
           }
           title={
-            isClaimed       ? 'This number is currently claimed by a user' :
-            isDeletedByUser ? 'This number was deleted by a user' :
-                              'Delete this number'
+            isClaimed       ? 'This product was sold to a user' :
+            isDeletedByUser ? 'This product was deleted by a user' :
+                              'Delete this product'
           }
         >
           {deleting ? 'Deleting...' : confirming ? 'Click again to confirm' : 'Delete'}

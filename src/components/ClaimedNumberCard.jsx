@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { getService, getCountry } from '../lib/constants'
+import { getService } from '../lib/constants'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // parseNumberData
@@ -45,9 +45,8 @@ function parseNumberData(raw) {
 }
 
 export default function ClaimedNumberCard({ claimedNumber, onDeleted }) {
-  const { id, number, cost_paid, claimed_at, phone_numbers } = claimedNumber
-  const service = getService(phone_numbers?.service)
-  const country = getCountry(phone_numbers?.country)
+  const { id, number, cost_paid, claimed_at, service: serviceCode } = claimedNumber
+  const service = getService(serviceCode)
 
   // ── Parse the raw DB value into its two parts ─────────────────────────────
   // phoneNumber → displayed on card, used by Copy Number
@@ -62,12 +61,12 @@ export default function ClaimedNumberCard({ claimedNumber, onDeleted }) {
     setTimeout(() => setToast(null), 2500)
   }
 
-  // ── Copy Number ───────────────────────────────────────────────────────────
-  // Copies ONLY the phone number — apiUrl is intentionally excluded.
+  // ── Copy Credential ───────────────────────────────────────────────────────
+  // Copies the full purchased credential exactly as stored.
   const copyNumber = async () => {
     try {
-      await navigator.clipboard.writeText(phoneNumber)
-      showToast('Phone number copied!')
+      await navigator.clipboard.writeText(String(number).trim())
+      showToast('Credential copied!')
     } catch {
       showToast('Failed to copy.', 'error')
     }
@@ -103,16 +102,16 @@ export default function ClaimedNumberCard({ claimedNumber, onDeleted }) {
   //   • Removes the claimed_numbers row
   //   • No credit refund
   //   • Number permanently retired from circulation
-  //   • Admin can still see it in Manage Numbers
+  //   • Admin can still see it in Manage Products
   const handleDelete = async () => {
-    if (!window.confirm('Are you sure you want to delete this claimed number?')) return
+    if (!window.confirm('Are you sure you want to delete this product?')) return
     setDeleting(true)
     try {
       const { error } = await supabase.rpc('user_delete_claimed_number', {
         p_claimed_number_id: id,
       })
       if (error) throw error
-      showToast('Number deleted successfully.')
+      showToast('Product deleted successfully.')
       setTimeout(() => onDeleted?.(id), 900)
     } catch (err) {
       showToast(err.message || 'Failed to delete.', 'error')
@@ -164,10 +163,10 @@ export default function ClaimedNumberCard({ claimedNumber, onDeleted }) {
               text-sm fits long numbers; break-all is a last-resort fallback.
             */}
             <p className="text-sm font-semibold text-white leading-snug break-all">
-              {phoneNumber}
+              {String(number).trim()}
             </p>
           </div>
-          <span className="badge-success flex-shrink-0 text-xs">Claimed</span>
+          <span className="badge-success flex-shrink-0 text-xs">Purchased</span>
         </div>
 
         {/* ── Details ───────────────────────────────────────────────────────── */}
@@ -177,18 +176,14 @@ export default function ClaimedNumberCard({ claimedNumber, onDeleted }) {
             <span className="text-white font-medium">{service.label}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-muted">Country</span>
-            <span className="text-white font-medium">{country.flag} {country.label}</span>
-          </div>
-          <div className="flex items-center justify-between">
             <span className="text-muted">Status</span>
-            <span className="badge-success text-xs">Claimed</span>
+            <span className="badge-success text-xs">Purchased</span>
           </div>
         </div>
 
         {/* ── Footer: date + cost ───────────────────────────────────────────── */}
         <div className="flex items-center justify-between text-xs text-muted border-t border-border pt-2">
-          <span>Claimed {formattedDate}</span>
+          <span>Purchased {formattedDate}</span>
           <span className="text-warning font-medium">
             −{cost_paid} credit{cost_paid !== 1 ? 's' : ''}
           </span>
@@ -209,7 +204,7 @@ export default function ClaimedNumberCard({ claimedNumber, onDeleted }) {
             <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
             </svg>
-            Copy Number
+            Copy Credential
           </button>
 
           {/* Open Link — opens apiUrl in new tab; disabled when no URL */}
