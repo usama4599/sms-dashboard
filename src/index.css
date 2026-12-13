@@ -42,14 +42,26 @@
   --c-primary: 220 38 38; --c-primary-hover: 185 28 28; --c-primary-light: 248 113 113;
   --hero-from: #dc2626; --hero-to: #450a0a; color-scheme: dark;
 }
+[data-theme='light'] {
+  --c-background: 241 245 249; --c-surface: 255 255 255; --c-surface-light: 241 245 249;
+  --c-border: 226 232 240; --c-muted: 100 116 139;
+  --c-primary: 37 99 235; --c-primary-hover: 29 78 216; --c-primary-light: 59 130 246;
+  --hero-from: #3b82f6; --hero-to: #1d4ed8; color-scheme: light;
+}
+[data-theme='dark'] {
+  --c-background: 11 15 25; --c-surface: 17 24 39; --c-surface-light: 26 34 51;
+  --c-border: 31 41 55; --c-muted: 156 163 175;
+  --c-primary: 37 99 235; --c-primary-hover: 29 78 216; --c-primary-light: 59 130 246;
+  --hero-from: #2563eb; --hero-to: #1e3a8a; color-scheme: dark;
+}
 /* Light themes: dark text where components hardcode white */
-[data-theme='baby-pink'] body, [data-theme='pearl-gold'] body { color: #1f2937; }
-[data-theme='baby-pink'] .text-white, [data-theme='pearl-gold'] .text-white { color: #1f2937 !important; }
-[data-theme='baby-pink'] .btn-primary, [data-theme='pearl-gold'] .btn-primary,
-[data-theme='baby-pink'] .bg-primary, [data-theme='pearl-gold'] .bg-primary,
-[data-theme='baby-pink'] .bg-success, [data-theme='pearl-gold'] .bg-success { color: #ffffff !important; }
-[data-theme='baby-pink'] .card, [data-theme='pearl-gold'] .card { box-shadow: 0 4px 24px 0 rgba(15, 23, 42, 0.08); }
-[data-theme='baby-pink'] .input-field, [data-theme='pearl-gold'] .input-field { color: #1f2937; }
+[data-theme='baby-pink'] body, [data-theme='pearl-gold'] body, [data-theme='light'] body { color: #1f2937; }
+[data-theme='baby-pink'] .text-white, [data-theme='pearl-gold'] .text-white, [data-theme='light'] .text-white { color: #1f2937 !important; }
+[data-theme='baby-pink'] .btn-primary, [data-theme='pearl-gold'] .btn-primary, [data-theme='light'] .btn-primary,
+[data-theme='baby-pink'] .bg-primary, [data-theme='pearl-gold'] .bg-primary, [data-theme='light'] .bg-primary,
+[data-theme='baby-pink'] .bg-success, [data-theme='pearl-gold'] .bg-success, [data-theme='light'] .bg-success { color: #ffffff !important; }
+[data-theme='baby-pink'] .card, [data-theme='pearl-gold'] .card, [data-theme='light'] .card { box-shadow: 0 4px 24px 0 rgba(15, 23, 42, 0.08); }
+[data-theme='baby-pink'] .input-field, [data-theme='pearl-gold'] .input-field, [data-theme='light'] .input-field { color: #1f2937; }
 
 /* ── Professional polish ─────────────────────────────────────────────────── */
 .brand-gradient {
