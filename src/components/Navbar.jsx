@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import ThemeToggle from './ThemeToggle'
 
 export default function Navbar() {
   const { profile, isAdmin, signOut } = useAuth()
@@ -22,18 +23,19 @@ export default function Navbar() {
     <nav className="sticky top-0 z-40 bg-surface/80 backdrop-blur-md border-b border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center font-bold text-sm">
-            S
+          <div className="h-8 w-8 rounded-lg brand-gradient flex items-center justify-center font-bold text-sm">
+            B
           </div>
           <span className="font-semibold text-white tracking-tight">
-            SMS Dashboard
+            Big Admin Laiba Store
             {isAdmin && (
               <span className="ml-2 badge-primary align-middle">Admin</span>
             )}
           </span>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
           {!isAdmin && (
             <div className="hidden sm:flex items-center gap-1.5 badge-success">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
