@@ -117,14 +117,14 @@ export default function Landing() {
                   const tiers = stock[svc.code]?.tierList?.length
                     ? [...stock[svc.code].tierList].sort((a, b) => a.cost - b.cost)
                     : [{ cost: null, count: 0 }]
-                  return tiers.map(tier => ({ svc, tier }))
-                }).map(({ svc, tier }) => {
+                  return tiers.map(tier => ({ svc, info: stock[svc.code], tier }))
+                }).map(({ svc, info, tier }) => {
                   const count = tier.count
                   return (
                     <li key={`${svc.code}:${tier.cost}`} className="flex items-center justify-between gap-3 py-2">
                       <span className="text-white/95 text-sm sm:text-base">{svc.label}{tier.cost !== null ? ` — ${tier.cost} credits` : ''}</span>
                       {count > 0
-                        ? <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-primary">{count} left</span>
+                        ? <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-primary">{info.count} in stock{info.tierList.length > 1 ? ` · ${count} at this price` : ''}</span>
                         : <span className="rounded-full bg-white/25 px-3 py-1 text-xs font-semibold text-white">Out of stock</span>}
                     </li>
                   )
@@ -199,8 +199,8 @@ export default function Landing() {
               const tiers = stock[svc.code]?.tierList?.length
                 ? [...stock[svc.code].tierList].sort((a, b) => a.cost - b.cost)
                 : [{ cost: null, count: 0 }]
-              return tiers.map(tier => ({ svc, tier }))
-            }).map(({ svc, tier }) => {
+              return tiers.map(tier => ({ svc, info: stock[svc.code], tier }))
+            }).map(({ svc, info, tier }) => {
               const count = tier.count
               const price = tier.cost
               return (
@@ -208,7 +208,7 @@ export default function Landing() {
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold text-white text-sm">{svc.label}{price !== null ? ` — ${price} credits` : ''}</p>
                     {count > 0
-                      ? <span className="badge-success text-xs flex-shrink-0">{count} left</span>
+                      ? <span className="badge-success text-xs flex-shrink-0">{info.count} in stock{info.tierList.length > 1 ? ` · ${count} at this price` : ''}</span>
                       : <span className="badge-muted text-xs flex-shrink-0">Out of stock</span>}
                   </div>
                   <p className="text-sm text-muted">

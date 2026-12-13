@@ -575,8 +575,8 @@ export default function Dashboard() {
                       const tiers = info?.tierList?.length
                         ? [...info.tierList].sort((a, b) => a.cost - b.cost)
                         : [{ cost: null, count: 0 }]
-                      return tiers.map(tier => ({ svc, tier }))
-                    }).map(({ svc, tier }) => {
+                      return tiers.map(tier => ({ svc, info, tier }))
+                    }).map(({ svc, info, tier }) => {
                       const count = tier.count
                       const price = tier.cost
                       return (
@@ -586,7 +586,7 @@ export default function Dashboard() {
                             <p className="text-sm text-muted">{price !== null ? `${price} credits` : 'Not available right now'}</p>
                           </div>
                           {count > 0
-                            ? <span className="badge-success text-xs flex-shrink-0">{count} in stock</span>
+                            ? <span className="badge-success text-xs flex-shrink-0">{info.count} in stock{info.tiers > 1 ? ` · ${count} at this price` : ''}</span>
                             : <span className="badge-muted text-xs flex-shrink-0">Out of stock</span>}
                         </div>
                       )
@@ -682,7 +682,7 @@ export default function Dashboard() {
                           <div className="flex items-start justify-between gap-2">
                             <p className="font-semibold text-white">{svc.label}{price !== null && info.tiers > 1 ? ` — ${price} credits` : ''}</p>
                             {count > 0
-                              ? <span className="badge-success text-xs flex-shrink-0">{count} in stock</span>
+                              ? <span className="badge-success text-xs flex-shrink-0">{info.count} in stock{info.tiers > 1 ? ` · ${count} at this price` : ''}</span>
                               : <span className="badge-muted text-xs flex-shrink-0">Out of stock</span>}
                           </div>
                           <p className="text-sm text-muted">
