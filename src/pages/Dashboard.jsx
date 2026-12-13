@@ -371,7 +371,7 @@ export default function Dashboard() {
     fetchSmsOffers(smsSelectedService, smsSelectedCountry, smsProvider)
   }, [smsSelectedService, smsSelectedCountry, smsProvider]) // eslint-disable-line
 
-  const handleBuyProduct = async (svc, price, qty = 1) => {
+  const handleBuyProduct = async (svc, price, qty = 1, expectedTotal = null) => {
     if (buyingService) return
     const total = price * qty
     if (!window.confirm(`Buy ${qty} x ${svc.label} for ${total} credits? Credentials will be revealed in Orders after purchase.`)) return
@@ -381,9 +381,10 @@ export default function Dashboard() {
       const { error: rpcError } = await supabase.rpc('buy_products', {
         p_service: svc.code,
         p_quantity: qty,
+        p_expected_total: expectedTotal,
       })
       if (rpcError) throw rpcError
-      setClaimSuccess(`Purchase successful! ${qty} x ${svc.label} added to your Orders.`)
+      setClaimSuccess(`Purchase successful! ${expectedTotal ?? ''} credits deducted. ${qty} x ${svc.label} added to your Orders.`)
       await Promise.all([refreshProfile(), fetchStock(), fetchClaimedNumbers()])
       setActiveTab('orders')
       setTimeout(() => setClaimSuccess(''), 6000)
@@ -391,6 +392,7 @@ export default function Dashboard() {
       const msg = err.message || ''
       if (msg.includes('Insufficient credits')) setClaimError('Insufficient Credits')
       else if (msg.includes('Out of stock'))    setClaimError('This product just went out of stock.')
+      else if (msg.includes('Price changed'))   setClaimError('Price just changed — stock refreshed, please check the new total and buy again.')
       else                                       setClaimError(friendlyError(msg))
       fetchStock()
     } finally { setBuyingService(null) }
@@ -462,9 +464,10 @@ export default function Dashboard() {
     .sort((a, b) => a.name.localeCompare(b.name))
   const stockByService = {}
   for (const row of stock) {
-    const info = stockByService[row.service] || { count: 0, minCost: null, tiers: 0 }
+    const info = stockByService[row.service] || { count: 0, minCost: null, tiers: 0, tierList: [] }
     info.count += Number(row.available_count) || 0
     info.tiers += 1
+    info.tierList.push({ cost: Number(row.cost), count: Number(row.available_count) || 0 })
     info.minCost = info.minCost === null ? Number(row.cost) : Math.min(info.minCost, Number(row.cost))
     stockByService[row.service] = info
   }
@@ -677,7 +680,15 @@ export default function Dashboard() {
                           </p>
                           {(() => {
                             const qty = Math.min(quantities[svc.code] || 1, Math.max(count, 1))
-                            const total = price !== null ? price * qty : null
+                            const total = price !== null ? (() => {
+                              let need = qty, sum = 0
+                              for (const t of [...(info.tierList || [])].sort((a, b) => a.cost - b.cost)) {
+                                const take = Math.min(need, t.count)
+                                sum += take * t.cost; need -= take
+                                if (need === 0) break
+                              }
+                              return sum
+                            })() : null
                             const setQty = (v) => setQuantities(q => ({ ...q, [svc.code]: Math.max(1, Math.min(v, Math.max(count, 1))) }))
                             return (
                               <>
@@ -700,7 +711,7 @@ export default function Dashboard() {
                                   <p className="text-xs text-danger/80">Not enough credits — top up in Wallet to buy.</p>
                                 )}
                                 <button
-                                  onClick={() => handleBuyProduct(svc, price, qty)}
+                                  onClick={() => handleBuyProduct(svc, price, qty, total)}
                                   disabled={count === 0 || price === null || credits < total || buyingService !== null}
                                   className="btn-primary w-full mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
