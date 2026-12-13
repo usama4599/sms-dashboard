@@ -61,22 +61,22 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-background">
       {/* ── Pink hero with live stock board ───────────────────────────── */}
-      <section className="px-4 sm:px-6 lg:px-10 pt-6">
+      <section className="px-4 sm:px-6 lg:px-10 pt-4">
         <div className="max-w-7xl mx-auto rounded-3xl overflow-hidden shadow-card"
              style={{ background: 'linear-gradient(120deg, var(--hero-from) 0%, var(--hero-to) 100%)' }}>
-          <div className="grid lg:grid-cols-2 gap-8 items-center px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
+          <div className="grid lg:grid-cols-2 gap-6 items-center px-6 py-7 sm:px-10 lg:px-12 lg:py-9">
             <div className="animate-fade-in">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/25 px-4 py-1.5 text-xs font-bold tracking-widest text-white">
                 🌸 TRUSTED STORE — INSTANT DELIVERY
               </span>
-              <h1 className="mt-5 text-4xl sm:text-5xl font-extrabold text-white leading-tight">
+              <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold text-white leading-tight">
                 Facebook IDs &amp; USA Numbers, Super Easy.
               </h1>
-              <p className="mt-4 text-base sm:text-lg text-white/90 leading-relaxed max-w-lg">
+              <p className="mt-3 text-sm sm:text-base text-white/90 leading-relaxed max-w-lg">
                 Simple IDs, Verified IDs, Confirm Location IDs, USA Virtual &amp; Physical Numbers,
                 WhatsApp and TikTok Numbers, Gmail IDs — everything in one place, with instant delivery.
               </p>
-              <div className="mt-7 flex flex-wrap gap-3">
+              <div className="mt-5 flex flex-wrap gap-3">
                 <a href="#login-box"
                    className="rounded-full bg-white px-7 py-3 font-bold text-primary shadow hover:opacity-90 transition-opacity">
                   Shop Now →
@@ -88,7 +88,7 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white/15 border border-white/30 backdrop-blur px-6 py-6 animate-fade-in">
+            <div className="rounded-2xl bg-white/15 border border-white/30 backdrop-blur px-6 py-4 animate-fade-in">
               <p className="flex items-center gap-2 text-sm font-bold tracking-widest text-white">
                 <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
                 LIVE STOCK BOARD
@@ -97,7 +97,7 @@ export default function Login() {
                 {SERVICES.map(svc => {
                   const count = stock[svc.code] ?? 0
                   return (
-                    <li key={svc.code} className="flex items-center justify-between gap-3 py-3">
+                    <li key={svc.code} className="flex items-center justify-between gap-3 py-2">
                       <span className="text-white/95 text-sm sm:text-base">{svc.label}</span>
                       {count > 0
                         ? <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-primary">{count} left</span>
@@ -112,10 +112,10 @@ export default function Login() {
         </div>
       </section>
 
-      <div id="how-it-works" className="lg:grid lg:grid-cols-2">
+      <div id="how-it-works" className="lg:grid lg:grid-cols-2 lg:-mt-6 relative">
 
       {/* ── Left: store detailing ─────────────────────────────────────── */}
-      <aside className="hero-gradient relative overflow-hidden px-6 py-10 sm:px-10 lg:px-14 lg:py-14 flex flex-col justify-center">
+      <aside className="hero-gradient relative overflow-hidden px-6 py-8 sm:px-10 lg:px-14 lg:py-10 flex flex-col justify-center">
         <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
         <div className="absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-black/15 blur-3xl" />
         <div className="relative max-w-xl mx-auto w-full animate-fade-in">
@@ -190,7 +190,7 @@ export default function Login() {
       </aside>
 
       {/* ── Right: login ──────────────────────────────────────────────── */}
-      <main id="login-box" className="relative flex items-center justify-center px-4 py-12 sm:px-8">
+      <main id="login-box" className="relative flex items-start lg:items-center justify-center px-4 py-8 lg:py-10 sm:px-8">
         <div className="absolute top-4 right-4"><ThemeToggle /></div>
         <div className="w-full max-w-md animate-fade-in">
           <div className="card !p-7 sm:!p-8">
