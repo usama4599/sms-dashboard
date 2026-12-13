@@ -6,7 +6,7 @@ import Navbar from '../components/Navbar'
 import ClaimedNumberCard from '../components/ClaimedNumberCard'
 import PurchasedNumberCard from '../components/PurchasedNumberCard'
 import RefreshButton from '../components/RefreshButton'
-import { SERVICES } from '../lib/constants'
+import { SERVICES, PAYMENT, WHATSAPP_LINK } from '../lib/constants'
 import { useInterval } from '../hooks/useInterval'
 import { getBalance as getSmsotpsBalance, getOffers } from '../services/smsotpsService'
 import { buyNumber, getOtpStatus, loadPurchases } from '../services/smsotpsPhase2Service'
@@ -83,6 +83,8 @@ export default function Dashboard() {
   const [stock,         setStock]         = useState([])
   const [stockLoading,  setStockLoading]  = useState(true)
   const [buyingService, setBuyingService] = useState(null)
+  const [activeTab,     setActiveTab]     = useState('home')
+  const [quantities,    setQuantities]    = useState({})
   const [claimedNumbers,  setClaimedNumbers]  = useState([])
   const [claimedLoading,  setClaimedLoading]  = useState(true)
 
@@ -368,18 +370,21 @@ export default function Dashboard() {
     fetchSmsOffers(smsSelectedService, smsSelectedCountry, smsProvider)
   }, [smsSelectedService, smsSelectedCountry, smsProvider]) // eslint-disable-line
 
-  const handleBuyProduct = async (svc, price) => {
+  const handleBuyProduct = async (svc, price, qty = 1) => {
     if (buyingService) return
-    if (!window.confirm(`Buy ${svc.label} for ${price} credits? The credential will be revealed after purchase.`)) return
+    const total = price * qty
+    if (!window.confirm(`Buy ${qty} x ${svc.label} for ${total} credits? Credentials will be revealed in Orders after purchase.`)) return
     setClaimError(''); setClaimSuccess('')
     setBuyingService(svc.code)
     try {
-      const { error: rpcError } = await supabase.rpc('buy_product', {
+      const { error: rpcError } = await supabase.rpc('buy_products', {
         p_service: svc.code,
+        p_quantity: qty,
       })
       if (rpcError) throw rpcError
-      setClaimSuccess(`Purchase successful! Your ${svc.label} credential is in My Products below.`)
+      setClaimSuccess(`Purchase successful! ${qty} x ${svc.label} added to your Orders.`)
       await Promise.all([refreshProfile(), fetchStock(), fetchClaimedNumbers()])
+      setActiveTab('orders')
       setTimeout(() => setClaimSuccess(''), 6000)
     } catch (err) {
       const msg = err.message || ''
@@ -474,11 +479,14 @@ export default function Dashboard() {
         {/* Header */}
         <div className="flex items-start justify-between mb-8 gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white">Buy Products</h1>
+            <h1 className="text-2xl font-bold text-white">
+              {{ home: 'Home', products: 'Products', orders: 'Orders', wallet: 'Wallet' }[activeTab]}
+            </h1>
             <p className="text-muted text-sm mt-1">
-              {numberSource === 'smsotps'
-                ? 'Secure virtual numbers for account verification.'
-                : 'IDs and numbers — credentials are revealed after purchase.'}
+              {{ home: 'Welcome to Big Admin Laiba Store — IDs & numbers, instant delivery.',
+                 products: 'IDs and numbers — credentials are revealed after purchase.',
+                 orders: 'Your purchased products and credentials.',
+                 wallet: 'Add balance via JazzCash / Easypaisa.' }[activeTab]}
             </p>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
@@ -512,8 +520,127 @@ export default function Dashboard() {
           </div>
         ) : (
           <>
+            {/* TABS */}
+            <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+              {[['home','Home'],['products','Products'],['orders',`Orders${claimedNumbers.length ? ` (${claimedNumbers.length})` : ''}`],['wallet','Wallet']].map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => setActiveTab(key)}
+                  className={`tab-btn px-5 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap border ${
+                    activeTab === key
+                      ? 'brand-gradient border-transparent shadow-glow'
+                      : 'bg-surface text-muted border-border hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {claimSuccess && activeTab !== 'products' && (
+              <div className="bg-success/10 border border-success/30 text-success text-sm rounded-lg px-4 py-3 mb-6">{claimSuccess}</div>
+            )}
+
+            {/* HOME TAB */}
+            {activeTab === 'home' && (
+              <div className="space-y-6 mb-8">
+                <div className="hero-gradient rounded-2xl p-6 sm:p-8 shadow-card">
+                  <p className="text-sm opacity-80">Welcome to</p>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-white mt-1">Big Admin Laiba Store</h2>
+                  <p className="text-sm opacity-90 mt-2 max-w-lg">
+                    Facebook IDs, Gmail IDs, WhatsApp &amp; TikTok numbers and USA virtual / physical numbers —
+                    live stock, instant delivery, credentials revealed right after purchase.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3 mt-5">
+                    <button onClick={() => setActiveTab('products')} className="bg-white text-primary font-semibold text-sm px-5 py-2.5 rounded-lg hover:opacity-90">
+                      Browse Products
+                    </button>
+                    <span className="text-sm font-semibold bg-white/15 rounded-lg px-4 py-2.5">
+                      Balance: {credits} credits
+                    </span>
+                  </div>
+                </div>
+
+                <div className="card">
+                  <h3 className="text-lg font-semibold text-white mb-1">Available Services</h3>
+                  <p className="text-muted text-sm mb-4">Ye services hamare paas available hain:</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {SERVICES.map(svc => {
+                      const info = stockByService[svc.code]
+                      const count = info?.count ?? 0
+                      return (
+                        <button
+                          key={svc.code}
+                          onClick={() => setActiveTab('products')}
+                          className="product-card text-left rounded-lg border border-border bg-surface-light px-4 py-3 flex items-center justify-between gap-2"
+                        >
+                          <span className="font-medium text-white text-sm">{svc.label}</span>
+                          {count > 0
+                            ? <span className="badge-success text-xs">{count} in stock · {info.tiers > 1 ? 'from ' : ''}{info.minCost} credits</span>
+                            : <span className="badge-muted text-xs">Out of stock</span>}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="card">
+                  <h3 className="text-lg font-semibold text-white mb-3">Why buy from us?</h3>
+                  <ul className="space-y-2 text-sm text-muted">
+                    <li className="flex gap-2"><span className="text-success font-bold">✓</span> Instant delivery — buy karte hi credential Orders me mil jata hai</li>
+                    <li className="flex gap-2"><span className="text-success font-bold">✓</span> Bulk purchase — ek saath 1, 2, 3 ya zyada buy karein</li>
+                    <li className="flex gap-2"><span className="text-success font-bold">✓</span> Wallet top-up JazzCash / Easypaisa se, screenshot WhatsApp par bhejein</li>
+                    <li className="flex gap-2"><span className="text-success font-bold">✓</span> Live stock aur price har product par clear show hota hai</li>
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {/* WALLET TAB */}
+            {activeTab === 'wallet' && (
+              <div className="card mb-8">
+                <div className="flex items-center justify-between gap-3 mb-5">
+                  <h2 className="text-lg font-semibold text-white">Wallet</h2>
+                  <span className="badge-success">Balance: {credits} credits</span>
+                </div>
+                <p className="text-sm text-muted mb-4">
+                  Balance add karne ke liye pese <span className="text-white font-semibold">{PAYMENT.methods}</span> me
+                  send kar dein, phir screenshot WhatsApp par share kar dein. Balance confirm hote hi add kar diya jayega.
+                </p>
+                <div className="space-y-3 mb-5">
+                  <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
+                    <span className="text-sm text-muted">JazzCash / Easypaisa Number</span>
+                    <span className="text-sm font-semibold text-white tracking-wide">{PAYMENT.number}</span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
+                    <span className="text-sm text-muted">Account Name</span>
+                    <span className="text-sm font-semibold text-white">{PAYMENT.accountName}</span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
+                    <span className="text-sm text-muted">WhatsApp (screenshot bhejein)</span>
+                    <span className="text-sm font-semibold text-white tracking-wide">+92 332 8910333</span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
+                    <span className="text-sm text-muted">Exchange Rate</span>
+                    <span className="text-sm font-semibold text-white">1 Credit = 1 PKR</span>
+                  </div>
+                </div>
+                <ol className="space-y-1.5 text-sm text-muted mb-5 list-decimal list-inside">
+                  <li>JazzCash / Easypaisa {PAYMENT.number} ({PAYMENT.accountName}) par payment bhejein</li>
+                  <li>Screenshot WhatsApp +92 332 8910333 par share karein</li>
+                  <li>Apni account email bhi likh dein taake balance jaldi add ho</li>
+                </ol>
+                <button
+                  onClick={() => window.open(WHATSAPP_LINK, '_blank', 'noopener,noreferrer')}
+                  className="w-full rounded-lg px-4 py-3 bg-success text-white font-semibold hover:opacity-90 transition-opacity"
+                >
+                  Send Screenshot on WhatsApp
+                </button>
+              </div>
+            )}
+
             {/* MANUAL MODE — PRODUCTS */}
-            {numberSource === 'manual' && (
+            {numberSource === 'manual' && activeTab === 'products' && (
               <div className="card mb-8">
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <h2 className="text-lg font-semibold text-white">Products</h2>
@@ -535,7 +662,7 @@ export default function Dashboard() {
                       const price  = info?.minCost ?? null
                       const buying = buyingService === svc.code
                       return (
-                        <div key={svc.code} className="rounded-lg border border-border bg-surface-light p-4 flex flex-col gap-3">
+                        <div key={svc.code} className="product-card rounded-lg border border-border bg-surface-light p-4 flex flex-col gap-3">
                           <div className="flex items-start justify-between gap-2">
                             <p className="font-semibold text-white">{svc.label}</p>
                             {count > 0
@@ -547,16 +674,40 @@ export default function Dashboard() {
                               ? <span className="text-white font-semibold">{info.tiers > 1 ? 'from ' : ''}{price} credits</span>
                               : 'Not available right now'}
                           </p>
-                          {price !== null && credits < price && (
-                            <p className="text-xs text-danger/80">Not enough credits — top up to buy.</p>
-                          )}
-                          <button
-                            onClick={() => handleBuyProduct(svc, price)}
-                            disabled={count === 0 || price === null || credits < price || buyingService !== null}
-                            className="btn-primary w-full mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {buying ? 'Buying…' : count === 0 ? 'Out of Stock' : `Buy for ${price} credits`}
-                          </button>
+                          {(() => {
+                            const qty = Math.min(quantities[svc.code] || 1, Math.max(count, 1))
+                            const total = price !== null ? price * qty : null
+                            const setQty = (v) => setQuantities(q => ({ ...q, [svc.code]: Math.max(1, Math.min(v, Math.max(count, 1))) }))
+                            return (
+                              <>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs text-muted">Quantity</span>
+                                  <div className="flex items-center gap-1">
+                                    <button onClick={() => setQty(qty - 1)} disabled={count === 0 || qty <= 1}
+                                      className="h-8 w-8 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">−</button>
+                                    <input
+                                      type="number" min="1" max={Math.max(count, 1)} value={qty}
+                                      onChange={e => setQty(parseInt(e.target.value, 10) || 1)}
+                                      disabled={count === 0}
+                                      className="input-field !w-16 !py-1.5 text-center"
+                                    />
+                                    <button onClick={() => setQty(qty + 1)} disabled={count === 0 || qty >= count}
+                                      className="h-8 w-8 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">+</button>
+                                  </div>
+                                </div>
+                                {total !== null && credits < total && (
+                                  <p className="text-xs text-danger/80">Not enough credits — top up in Wallet to buy.</p>
+                                )}
+                                <button
+                                  onClick={() => handleBuyProduct(svc, price, qty)}
+                                  disabled={count === 0 || price === null || credits < total || buyingService !== null}
+                                  className="btn-primary w-full mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  {buying ? 'Buying…' : count === 0 ? 'Out of Stock' : `Buy ${qty} for ${total} credits`}
+                                </button>
+                              </>
+                            )
+                          })()}
                         </div>
                       )
                     })}
@@ -681,11 +832,12 @@ export default function Dashboard() {
               </div>
             )}
 
-            {/* MY NUMBERS */}
+            {/* ORDERS */}
+            {activeTab === 'orders' && (
             <section>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-white">
-                  My Products
+                  Orders
                   {myNumbersCount > 0 && <span className="ml-2 badge-muted">{myNumbersCount}</span>}
                 </h2>
                 {hasWaiting && (
@@ -702,7 +854,7 @@ export default function Dashboard() {
               ) : numberSource === 'manual' ? (
                 claimedNumbers.length === 0 ? (
                   <div className="card text-center text-muted text-sm py-10">
-                    You haven't bought any products yet. Pick one above to get started.
+                    No orders yet. Products tab se buy karein, order yahan show hoga.
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -731,6 +883,7 @@ export default function Dashboard() {
                 )
               )}
             </section>
+            )}
           </>
         )}
       </main>

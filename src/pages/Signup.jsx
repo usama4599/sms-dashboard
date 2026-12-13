@@ -60,10 +60,10 @@ export default function Signup() {
       <div className="w-full max-w-md">
         <div className="flex items-center justify-center gap-2.5 mb-8">
           <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center font-bold text-lg">
-            S
+            B
           </div>
           <span className="text-xl font-semibold text-white tracking-tight">
-            SMS Dashboard
+            Big Admin Laiba Store
           </span>
         </div>
 

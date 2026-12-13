@@ -1,6 +1,8 @@
 import { useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import ThemeToggle from '../components/ThemeToggle'
+import { SERVICES } from '../lib/constants'
 
 export default function Login() {
   const [email,    setEmail]    = useState('')
@@ -40,27 +42,28 @@ export default function Login() {
   }
 
   const openWhatsApp = () => {
-    window.open('https://wa.me/923217679619', '_blank', 'noopener,noreferrer')
+    window.open('https://wa.me/923328910333', '_blank', 'noopener,noreferrer')
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-10">
+      <div className="absolute top-4 right-4"><ThemeToggle /></div>
       <div className="w-full max-w-md">
 
         {/* Brand */}
         <div className="flex items-center justify-center gap-2.5 mb-8">
-          <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center font-bold text-lg text-white">
-            S
+          <div className="h-10 w-10 rounded-lg brand-gradient flex items-center justify-center font-bold text-lg text-white">
+            B
           </div>
           <span className="text-xl font-semibold text-white tracking-tight">
-            SMS Dashboard
+            Big Admin Laiba Store
           </span>
         </div>
 
         {/* Login card */}
         <div className="card animate-fade-in">
           <h1 className="text-2xl font-semibold text-white mb-1">Welcome back</h1>
-          <p className="text-muted text-sm mb-6">Log in to manage your numbers and credits.</p>
+          <p className="text-muted text-sm mb-6">Log in to buy IDs &amp; numbers — instant delivery after purchase.</p>
 
           {error && (
             <div className="bg-danger/10 border border-danger/30 text-danger text-sm rounded-lg px-4 py-3 mb-4">
@@ -130,6 +133,23 @@ export default function Login() {
           Admin access: /portal-7f9-admin (share only with the administrator)
         */}
 
+        {/* Features */}
+        <div className="mt-4 card animate-fade-in !p-5">
+          <p className="text-sm font-semibold text-white mb-3">Our Services</p>
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {SERVICES.map(svc => (
+              <span key={svc.code} className="badge-primary">{svc.label}</span>
+            ))}
+          </div>
+          <ul className="space-y-2 text-sm text-muted">
+            <li className="flex gap-2"><span className="text-success font-bold">✓</span> Instant delivery — credentials reveal right after purchase</li>
+            <li className="flex gap-2"><span className="text-success font-bold">✓</span> Bulk purchase — buy 1, 2, 3 or more at once</li>
+            <li className="flex gap-2"><span className="text-success font-bold">✓</span> Easy wallet top-up via JazzCash / Easypaisa</li>
+            <li className="flex gap-2"><span className="text-success font-bold">✓</span> Live stock &amp; prices — credentials stay hidden until you buy</li>
+            <li className="flex gap-2"><span className="text-success font-bold">✓</span> Orders saved in your account with one-click copy</li>
+          </ul>
+        </div>
+
         {/* Support card */}
         <div className="mt-4 bg-surface border border-border rounded-xl px-5 py-4 shadow-card animate-fade-in">
           <div className="flex items-start gap-3">
@@ -144,7 +164,7 @@ export default function Login() {
                 For account support or credit top-up, contact the administrator on WhatsApp.
               </p>
               <p className="text-xs font-semibold text-white mt-1.5 tracking-wide">
-                📱 0321-7679619
+                📱 0332-8910333
               </p>
             </div>
           </div>

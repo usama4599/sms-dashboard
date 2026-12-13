@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 
 export default function TopUp() {
   const openWhatsApp = () => {
-    window.open('https://wa.me/923217679619', '_blank', 'noopener,noreferrer')
+    window.open('https://wa.me/923328910333', '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -56,12 +56,20 @@ export default function TopUp() {
           {/* Divider + Contact heading */}
           <div className="mb-4">
             <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
-              Administrator Contact
+              Payment Details
             </p>
 
             <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
-              <span className="text-sm text-muted">WhatsApp</span>
-              <span className="text-sm font-semibold text-white tracking-wide">0321-7679619</span>
+              <span className="text-sm text-muted">JazzCash / Easypaisa</span>
+              <span className="text-sm font-semibold text-white tracking-wide">0332-8910333</span>
+            </div>
+            <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3 mt-3">
+              <span className="text-sm text-muted">Account Name</span>
+              <span className="text-sm font-semibold text-white">Rimsha Fareed</span>
+            </div>
+            <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3 mt-3">
+              <span className="text-sm text-muted">WhatsApp (send screenshot)</span>
+              <span className="text-sm font-semibold text-white tracking-wide">+92 332 8910333</span>
             </div>
           </div>
 
@@ -91,7 +99,7 @@ export default function TopUp() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <p className="text-xs text-primary-light leading-relaxed">
-              Credits are usually added shortly after payment confirmation.
+              Send payment to JazzCash / Easypaisa 0332-8910333 (Rimsha Fareed), then share the screenshot on WhatsApp +92 332 8910333. Credits are added shortly after confirmation.
             </p>
           </div>
         </div>
