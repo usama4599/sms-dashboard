@@ -376,12 +376,13 @@ export default function Dashboard() {
     const total = price * qty
     if (!window.confirm(`Buy ${qty} x ${svc.label} for ${total} credits? Credentials will be revealed in Orders after purchase.`)) return
     setClaimError(''); setClaimSuccess('')
-    setBuyingService(svc.code)
+    setBuyingService(`${svc.code}:${price}`)
     try {
       const { error: rpcError } = await supabase.rpc('buy_products', {
         p_service: svc.code,
         p_quantity: qty,
         p_expected_total: expectedTotal,
+        p_cost: price,
       })
       if (rpcError) throw rpcError
       setClaimSuccess(`Purchase successful! ${expectedTotal ?? ''} credits deducted. ${qty} x ${svc.label} added to your Orders.`)
@@ -569,20 +570,65 @@ export default function Dashboard() {
                   <h3 className="text-lg font-semibold text-white mb-1">Available Services</h3>
                   <p className="text-muted text-sm mb-4">Ye services hamare paas available hain:</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {SERVICES.map(svc => {
+                    {SERVICES.flatMap(svc => {
                       const info = stockByService[svc.code]
-                      const count = info?.count ?? 0
+                      const tiers = info?.tierList?.length
+                        ? [...info.tierList].sort((a, b) => a.cost - b.cost)
+                        : [{ cost: null, count: 0 }]
+                      return tiers.map(tier => ({ svc, info, tier }))
+                    }).map(({ svc, info, tier }) => {
+                      const count  = tier.count
+                      const price  = tier.cost
+                      const cardKey = `${svc.code}:${price}`
+                      const buying = buyingService === cardKey
                       return (
-                        <button
-                          key={svc.code}
-                          onClick={() => setActiveTab('products')}
-                          className="product-card text-left rounded-lg border border-border bg-surface-light px-4 py-3 flex items-center justify-between gap-2"
-                        >
-                          <span className="font-medium text-white text-sm">{svc.label}</span>
-                          {count > 0
-                            ? <span className="badge-success text-xs">{count} in stock · {info.tiers > 1 ? 'from ' : ''}{info.minCost} credits</span>
-                            : <span className="badge-muted text-xs">Out of stock</span>}
-                        </button>
+                        <div key={cardKey} className="product-card rounded-lg border border-border bg-surface-light p-4 flex flex-col gap-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="font-semibold text-white">{svc.label}{price !== null && info.tiers > 1 ? ` — ${price} credits` : ''}</p>
+                            {count > 0
+                              ? <span className="badge-success text-xs flex-shrink-0">{count} in stock</span>
+                              : <span className="badge-muted text-xs flex-shrink-0">Out of stock</span>}
+                          </div>
+                          <p className="text-sm text-muted">
+                            {price !== null
+                              ? <span className="text-white font-semibold">{price} credits</span>
+                              : 'Not available right now'}
+                          </p>
+                          {(() => {
+                            const qty = Math.min(quantities[cardKey] || 1, Math.max(count, 1))
+                            const total = price !== null ? price * qty : null
+                            const setQty = (v) => setQuantities(q => ({ ...q, [cardKey]: Math.max(1, Math.min(v, Math.max(count, 1))) }))
+                            return (
+                              <>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs text-muted">Quantity</span>
+                                  <div className="flex items-center gap-1">
+                                    <button onClick={() => setQty(qty - 1)} disabled={count === 0 || qty <= 1}
+                                      className="h-8 w-8 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">−</button>
+                                    <input
+                                      type="number" min="1" max={Math.max(count, 1)} value={qty}
+                                      onChange={e => setQty(parseInt(e.target.value, 10) || 1)}
+                                      disabled={count === 0}
+                                      className="input-field !w-16 !py-1.5 text-center"
+                                    />
+                                    <button onClick={() => setQty(qty + 1)} disabled={count === 0 || qty >= count}
+                                      className="h-8 w-8 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">+</button>
+                                  </div>
+                                </div>
+                                {total !== null && credits < total && (
+                                  <p className="text-xs text-danger/80">Not enough credits — top up in Wallet to buy.</p>
+                                )}
+                                <button
+                                  onClick={() => handleBuyProduct(svc, price, qty, total)}
+                                  disabled={count === 0 || price === null || credits < total || buyingService !== null}
+                                  className="btn-primary w-full mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  {buying ? 'Buying…' : count === 0 ? 'Out of Stock' : `Buy ${qty} for ${total} credits`}
+                                </button>
+                              </>
+                            )
+                          })()}
+                        </div>
                       )
                     })}
                   </div>
