@@ -4,6 +4,7 @@ import ProtectedRoute    from './components/ProtectedRoute'
 import AdminRoute        from './components/AdminRoute'
 
 import Login          from './pages/Login'
+import Landing        from './pages/Landing'
 import Signup         from './pages/Signup'
 import Dashboard      from './pages/Dashboard'
 import AdminLogin     from './pages/AdminLogin'
@@ -17,7 +18,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          <Route path="/"                element={<Navigate to="/login" replace />} />
+          <Route path="/"                element={<Landing />} />
           <Route path="/login"           element={<Login />} />
           <Route path="/signup"          element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -29,7 +30,7 @@ export default function App() {
           <Route path="/portal-7f9-admin" element={<AdminLogin />} />
           <Route path="/admin"            element={<AdminRoute><AdminDashboard /></AdminRoute>} />
           <Route path="/admin-login"      element={<Navigate to="/login" replace />} />
-          <Route path="*"                 element={<Navigate to="/login" replace />} />
+          <Route path="*"                 element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
