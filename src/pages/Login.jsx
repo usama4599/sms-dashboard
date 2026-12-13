@@ -1,14 +1,26 @@
-import { useState, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from '../components/ThemeToggle'
-import { SERVICES, PAYMENT } from '../lib/constants'
+import { SERVICES, PAYMENT, WHATSAPP_LINK } from '../lib/constants'
+import { supabase } from '../lib/supabaseClient'
 
 export default function Login() {
   const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
   const [error,    setError]    = useState('')
   const [loading,  setLoading]  = useState(false)
+
+  const [stock, setStock] = useState({})
+
+  useEffect(() => {
+    supabase.rpc('get_product_stock').then(({ data }) => {
+      if (!data) return
+      const by = {}
+      for (const row of data) by[row.service] = (by[row.service] || 0) + Number(row.available_count || 0)
+      setStock(by)
+    }).catch(() => {})
+  }, [])
 
   const { signIn } = useAuth()
   const navigate   = useNavigate()
@@ -47,7 +59,60 @@ export default function Login() {
 
 
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-2">
+    <div className="min-h-screen bg-background">
+      {/* ── Pink hero with live stock board ───────────────────────────── */}
+      <section className="px-4 sm:px-6 lg:px-10 pt-6">
+        <div className="max-w-7xl mx-auto rounded-3xl overflow-hidden shadow-card"
+             style={{ background: 'linear-gradient(120deg,#f9a8d4 0%,#f472b6 45%,#ec4899 100%)' }}>
+          <div className="grid lg:grid-cols-2 gap-8 items-center px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
+            <div className="animate-fade-in">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/25 px-4 py-1.5 text-xs font-bold tracking-widest text-white">
+                🌸 TRUSTED STORE — INSTANT DELIVERY
+              </span>
+              <h1 className="mt-5 text-4xl sm:text-5xl font-extrabold text-white leading-tight">
+                Facebook IDs &amp; USA Numbers, Super Easy.
+              </h1>
+              <p className="mt-4 text-base sm:text-lg text-white/90 leading-relaxed max-w-lg">
+                Simple IDs, Verified IDs, Confirm Location IDs, USA Virtual &amp; Physical Numbers,
+                WhatsApp and TikTok Numbers, Gmail IDs — everything in one place, with instant delivery.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <a href="#login-box"
+                   className="rounded-full bg-white px-7 py-3 font-bold text-pink-600 shadow hover:opacity-90 transition-opacity">
+                  Shop Now →
+                </a>
+                <a href="#how-it-works"
+                   className="rounded-full border-2 border-white/70 px-7 py-3 font-semibold text-white hover:bg-white/10 transition-colors">
+                  How It Works
+                </a>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white/15 border border-white/30 backdrop-blur px-6 py-6 animate-fade-in">
+              <p className="flex items-center gap-2 text-sm font-bold tracking-widest text-white">
+                <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
+                LIVE STOCK BOARD
+              </p>
+              <ul className="mt-4 divide-y divide-white/20">
+                {SERVICES.map(svc => {
+                  const count = stock[svc.code] ?? 0
+                  return (
+                    <li key={svc.code} className="flex items-center justify-between gap-3 py-3">
+                      <span className="text-white/95 text-sm sm:text-base">{svc.label}</span>
+                      {count > 0
+                        ? <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-pink-600">{count} left</span>
+                        : <span className="rounded-full bg-white/25 px-3 py-1 text-xs font-semibold text-white">Out of stock</span>}
+                    </li>
+                  )
+                })}
+              </ul>
+              <p className="mt-3 text-xs text-white/80">Login karke buy karein — credential purchase ke foran baad mil jata hai.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="how-it-works" className="lg:grid lg:grid-cols-2">
 
       {/* ── Left: store detailing ─────────────────────────────────────── */}
       <aside className="hero-gradient relative overflow-hidden px-6 py-10 sm:px-10 lg:px-14 lg:py-14 flex flex-col justify-center">
@@ -125,7 +190,7 @@ export default function Login() {
       </aside>
 
       {/* ── Right: login ──────────────────────────────────────────────── */}
-      <main className="relative flex items-center justify-center px-4 py-12 sm:px-8">
+      <main id="login-box" className="relative flex items-center justify-center px-4 py-12 sm:px-8">
         <div className="absolute top-4 right-4"><ThemeToggle /></div>
         <div className="w-full max-w-md animate-fade-in">
           <div className="card !p-7 sm:!p-8">
@@ -218,6 +283,20 @@ export default function Login() {
           </p>
         </div>
       </main>
+      </div>
+
+      {/* Floating WhatsApp button */}
+      <button
+        onClick={openWhatsApp}
+        aria-label="Chat on WhatsApp"
+        title="Chat on WhatsApp — 0332-8910333"
+        className="fixed bottom-5 right-5 z-50 h-14 w-14 rounded-full bg-[#25D366] shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
+      >
+        <svg className="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+        </svg>
+        <span className="absolute top-0 right-0 h-3.5 w-3.5 rounded-full bg-red-500 border-2 border-white" />
+      </button>
     </div>
   )
 }
