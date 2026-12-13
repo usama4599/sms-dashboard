@@ -1,35 +1,67 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+export const THEMES = [
+  { id: 'baby-pink',     label: 'Baby Pink',     dot: '#f472b6' },
+  { id: 'midnight-gold', label: 'Midnight Gold', dot: '#b45309' },
+  { id: 'royal-purple',  label: 'Royal Purple',  dot: '#7c3aed' },
+  { id: 'emerald-noir',  label: 'Emerald Noir',  dot: '#059669' },
+  { id: 'ocean-sapphire',label: 'Ocean Sapphire',dot: '#0284c7' },
+  { id: 'pearl-gold',    label: 'Pearl Gold',    dot: '#d4af37' },
+  { id: 'ruby-crimson',  label: 'Ruby Crimson',  dot: '#b91c1c' },
+]
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState(
-    () => document.documentElement.dataset.theme || 'dark'
+    () => document.documentElement.dataset.theme || 'baby-pink'
   )
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     try { localStorage.setItem('theme', theme) } catch { /* ignore */ }
   }, [theme])
 
-  const isDark = theme === 'dark'
+  useEffect(() => {
+    const onClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+    document.addEventListener('mousedown', onClick)
+    return () => document.removeEventListener('mousedown', onClick)
+  }, [])
+
+  const current = THEMES.find(t => t.id === theme) || THEMES[0]
 
   return (
-    <button
-      type="button"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className="btn-secondary !px-3 !py-2"
-      title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-    >
-      {isDark ? (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="btn-secondary !px-3 !py-2"
+        title="Change theme"
+        aria-label="Change theme"
+      >
+        <span className="h-3.5 w-3.5 rounded-full border border-white/40" style={{ background: current.dot }} />
+        <span className="hidden sm:inline">🎨 Theme</span>
+        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
         </svg>
-      ) : (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.72 9.72 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
-        </svg>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-surface border border-border shadow-card p-2 z-50 animate-fade-in">
+          {THEMES.map(t => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => { setTheme(t.id); setOpen(false) }}
+              className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white hover:bg-surface-light transition-colors text-left"
+            >
+              <span className="h-5 w-5 rounded-full flex-shrink-0 border border-white/30" style={{ background: t.dot }} />
+              <span className="flex-1">{t.label}</span>
+              {theme === t.id && <span className="text-primary-light font-bold">✓</span>}
+            </button>
+          ))}
+        </div>
       )}
-      <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
-    </button>
+    </div>
   )
 }
