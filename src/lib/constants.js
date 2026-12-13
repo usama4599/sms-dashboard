@@ -17,3 +17,12 @@ export const SERVICES = [
 export function getService(code) {
   return SERVICES.find((s) => s.code === code) || { code, label: code }
 }
+
+export const STORE_NAME = 'Big Admin Laiba Store'
+export const WHATSAPP_DISPLAY = '0332-8910333'
+export const WHATSAPP_LINK = 'https://wa.me/923328910333'
+export const PAYMENT = {
+  methods: 'JazzCash / Easypaisa',
+  number: '0332-8910333',
+  accountName: 'Rimsha Fareed',
+}
