@@ -678,6 +678,12 @@ export default function Dashboard() {
                               ? <span className="text-white font-semibold">{info.tiers > 1 ? 'from ' : ''}{price} credits</span>
                               : 'Not available right now'}
                           </p>
+                          {info.tiers > 1 && (
+                            <p className="text-xs text-muted -mt-1">
+                              {[...info.tierList].sort((a, b) => a.cost - b.cost)
+                                .map(t => `${t.cost} credits × ${t.count}`).join('  ·  ')}
+                            </p>
+                          )}
                           {(() => {
                             const qty = Math.min(quantities[svc.code] || 1, Math.max(count, 1))
                             const total = price !== null ? (() => {
