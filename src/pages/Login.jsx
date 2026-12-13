@@ -63,7 +63,7 @@ export default function Login() {
       {/* ── Pink hero with live stock board ───────────────────────────── */}
       <section className="px-4 sm:px-6 lg:px-10 pt-6">
         <div className="max-w-7xl mx-auto rounded-3xl overflow-hidden shadow-card"
-             style={{ background: 'linear-gradient(120deg,#f9a8d4 0%,#f472b6 45%,#ec4899 100%)' }}>
+             style={{ background: 'linear-gradient(120deg, var(--hero-from) 0%, var(--hero-to) 100%)' }}>
           <div className="grid lg:grid-cols-2 gap-8 items-center px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
             <div className="animate-fade-in">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/25 px-4 py-1.5 text-xs font-bold tracking-widest text-white">
@@ -78,7 +78,7 @@ export default function Login() {
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <a href="#login-box"
-                   className="rounded-full bg-white px-7 py-3 font-bold text-pink-600 shadow hover:opacity-90 transition-opacity">
+                   className="rounded-full bg-white px-7 py-3 font-bold text-primary shadow hover:opacity-90 transition-opacity">
                   Shop Now →
                 </a>
                 <a href="#how-it-works"
@@ -100,7 +100,7 @@ export default function Login() {
                     <li key={svc.code} className="flex items-center justify-between gap-3 py-3">
                       <span className="text-white/95 text-sm sm:text-base">{svc.label}</span>
                       {count > 0
-                        ? <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-pink-600">{count} left</span>
+                        ? <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-primary">{count} left</span>
                         : <span className="rounded-full bg-white/25 px-3 py-1 text-xs font-semibold text-white">Out of stock</span>}
                     </li>
                   )
