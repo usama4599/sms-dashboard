@@ -26,7 +26,7 @@ export default function Navbar() {
           <div className="h-8 w-8 rounded-lg brand-gradient flex items-center justify-center font-bold text-sm">
             B
           </div>
-          <span className="font-semibold text-white tracking-tight">
+          <span className="font-semibold text-white tracking-tight hidden min-[480px]:inline">
             Big Admin Laiba Store
             {isAdmin && (
               <span className="ml-2 badge-primary align-middle">Admin</span>
@@ -37,7 +37,7 @@ export default function Navbar() {
         <div className="flex items-center gap-3">
           <ThemeToggle />
           {!isAdmin && (
-            <div className="hidden sm:flex items-center gap-1.5 badge-success">
+            <div className="flex items-center gap-1.5 badge-success whitespace-nowrap">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
