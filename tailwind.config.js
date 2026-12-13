@@ -12,9 +12,9 @@ export default {
         'surface-light': 'rgb(var(--c-surface-light) / <alpha-value>)',
         border: 'rgb(var(--c-border) / <alpha-value>)',
         primary: {
-          DEFAULT: '#2563EB',
-          hover: '#1D4ED8',
-          light: '#3B82F6',
+          DEFAULT: 'rgb(var(--c-primary) / <alpha-value>)',
+          hover: 'rgb(var(--c-primary-hover) / <alpha-value>)',
+          light: 'rgb(var(--c-primary-light) / <alpha-value>)',
         },
         muted: 'rgb(var(--c-muted) / <alpha-value>)',
         success: '#22C55E',
