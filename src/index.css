@@ -1,3 +1,43 @@
+
+/* ── Theme variables ─────────────────────────────────────────────────────── */
+:root, [data-theme='dark'] {
+  --c-background: 11 15 25;
+  --c-surface: 17 24 39;
+  --c-surface-light: 26 34 51;
+  --c-border: 31 41 55;
+  --c-muted: 156 163 175;
+  color-scheme: dark;
+}
+[data-theme='light'] {
+  --c-background: 241 245 249;
+  --c-surface: 255 255 255;
+  --c-surface-light: 241 245 249;
+  --c-border: 226 232 240;
+  --c-muted: 100 116 139;
+  color-scheme: light;
+}
+[data-theme='light'] body { color: #0f172a; }
+[data-theme='light'] .text-white { color: #0f172a !important; }
+[data-theme='light'] .btn-primary,
+[data-theme='light'] .bg-primary,
+[data-theme='light'] .bg-success { color: #ffffff !important; }
+[data-theme='light'] .card { box-shadow: 0 4px 24px 0 rgba(15, 23, 42, 0.08); }
+[data-theme='light'] .input-field { color: #0f172a; }
+
+/* ── Professional polish ─────────────────────────────────────────────────── */
+.brand-gradient {
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  color: #ffffff !important;
+}
+.hero-gradient {
+  background: linear-gradient(135deg, #1d4ed8 0%, #6d28d9 100%);
+  color: #ffffff;
+}
+.hero-gradient .text-white { color: #ffffff !important; }
+.product-card { transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.product-card:hover { transform: translateY(-2px); border-color: rgba(59,130,246,.5); box-shadow: 0 8px 28px rgba(37,99,235,.18); }
+.tab-btn { transition: all .15s ease; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -25,11 +65,11 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: theme('colors.background');
+    background: rgb(var(--c-background));
   }
 
   ::-webkit-scrollbar-thumb {
-    background: theme('colors.surface-light');
+    background: rgb(var(--c-surface-light));
     border-radius: 8px;
   }
 
