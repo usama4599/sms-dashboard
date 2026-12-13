@@ -117,9 +117,8 @@ export default function Dashboard() {
     : 0
 
   const loadNumberSource = useCallback(async () => {
-    const { data } = await supabase
-      .from('app_settings').select('value').eq('key', 'number_source').single()
-    if (data?.value) setNumberSource(data.value)
+    // SMSOTPS mode is disabled for now — manual products only.
+    setNumberSource('manual')
     setSourceLoading(false)
   }, [])
 
@@ -475,7 +474,7 @@ export default function Dashboard() {
         {/* Header */}
         <div className="flex items-start justify-between mb-8 gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white">{numberSource === 'smsotps' ? 'Buy Numbers' : 'Buy Products'}</h1>
+            <h1 className="text-2xl font-bold text-white">Buy Products</h1>
             <p className="text-muted text-sm mt-1">
               {numberSource === 'smsotps'
                 ? 'Secure virtual numbers for account verification.'
@@ -686,7 +685,7 @@ export default function Dashboard() {
             <section>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-white">
-                  {numberSource === 'smsotps' ? 'My Numbers' : 'My Products'}
+                  My Products
                   {myNumbersCount > 0 && <span className="ml-2 badge-muted">{myNumbersCount}</span>}
                 </h2>
                 {hasWaiting && (

@@ -1,18 +1,15 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import Navbar from '../components/Navbar'
 import UserRow from '../components/UserRow'
 import PhoneNumberRow from '../components/PhoneNumberRow'
 import RefreshButton from '../components/RefreshButton'
-import SmsotpsApiCard from '../components/SmsotpsApiCard'
 import { SERVICES, getService } from '../lib/constants'
 
 const TABS = [
   { id: 'users',    label: 'All Users' },
   { id: 'numbers',  label: 'Manage Products' },
   { id: 'claimed',  label: 'Sold Products' },
-  { id: 'settings', label: 'Settings' },
 ]
 
 export default function AdminDashboard() {
@@ -260,16 +257,6 @@ export default function AdminDashboard() {
             <p className="text-muted text-sm mt-1">Manage users, credits, and product stock.</p>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <Link
-              to="/admin-pricing"
-              className="btn-secondary !px-3 !py-2 gap-1.5 text-sm"
-              title="Configure selling prices per provider, country and service"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-              </svg>
-              <span className="hidden sm:inline">Pricing</span>
-            </Link>
             <RefreshButton onRefresh={fetchAll} />
           </div>
         </div>
@@ -293,9 +280,6 @@ export default function AdminDashboard() {
             <span className="text-3xl font-bold text-primary-light">{claimedCount}</span>
           </div>
         </div>
-
-        {/* ── SMSOTPS API card (Phase 1) ────────────────────────────────────── */}
-        <SmsotpsApiCard />
 
         {/* ── Deleted-by-user banner ───────────────────────────────────────── */}
         {deletedByUserCount > 0 && (
