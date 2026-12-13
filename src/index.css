@@ -1,5 +1,11 @@
 
 /* ── Theme variables ─────────────────────────────────────────────────────── */
+[data-theme='midnight-red'] {
+  --c-background: 10 10 10; --c-surface: 17 17 17; --c-surface-light: 22 22 22;
+  --c-border: 38 38 38; --c-muted: 153 161 175;
+  --c-primary: 231 0 11; --c-primary-hover: 193 0 7; --c-primary-light: 248 113 113;
+  --hero-from: #3d0a0d; --hero-to: #0a0a0a; color-scheme: dark;
+}
 :root, [data-theme='baby-pink'] {
   --c-background: 253 242 248; --c-surface: 255 255 255; --c-surface-light: 252 231 243;
   --c-border: 249 212 229; --c-muted: 157 92 122;

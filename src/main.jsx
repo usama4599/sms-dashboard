@@ -5,9 +5,9 @@ import './index.css'
 
 // Apply saved theme before first paint (default: dark)
 try {
-  document.documentElement.dataset.theme = localStorage.getItem('theme') || 'baby-pink'
+  document.documentElement.dataset.theme = localStorage.getItem('theme') || 'midnight-red'
 } catch {
-  document.documentElement.dataset.theme = 'baby-pink'
+  document.documentElement.dataset.theme = 'midnight-red'
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
