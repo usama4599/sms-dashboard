@@ -662,33 +662,6 @@ export default function Dashboard() {
                   <p className="text-xs font-semibold tracking-widest opacity-90">CURRENT BALANCE</p>
                   <p className="text-4xl font-black mt-1">Rs {credits}</p>
                 </div>
-                <p className="text-sm text-muted mb-4">
-                  Balance add karne ke liye pese <span className="text-white font-semibold">{PAYMENT.methods}</span> me
-                  send kar dein, phir screenshot WhatsApp par share kar dein. Balance confirm hote hi add kar diya jayega.
-                </p>
-                <div className="space-y-3 mb-5">
-                  <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
-                    <span className="text-sm text-muted">JazzCash / Easypaisa Number</span>
-                    <span className="text-sm font-semibold text-white tracking-wide">{PAYMENT.number}</span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
-                    <span className="text-sm text-muted">Account Name</span>
-                    <span className="text-sm font-semibold text-white">{PAYMENT.accountName}</span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
-                    <span className="text-sm text-muted">WhatsApp (screenshot bhejein)</span>
-                    <span className="text-sm font-semibold text-white tracking-wide">+92 332 8910333</span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
-                    <span className="text-sm text-muted">Exchange Rate</span>
-                    <span className="text-sm font-semibold text-white">Balance in PKR</span>
-                  </div>
-                </div>
-                <ol className="space-y-1.5 text-sm text-muted mb-5 list-decimal list-inside">
-                  <li>JazzCash / Easypaisa {PAYMENT.number} ({PAYMENT.accountName}) par payment bhejein</li>
-                  <li>Screenshot WhatsApp +92 332 8910333 par share karein</li>
-                  <li>Apni account email bhi likh dein taake balance jaldi add ho</li>
-                </ol>
                 <h3 className="font-bold text-white mt-6 mb-1">Add Balance — Deposit Request</h3>
                 <p className="text-sm text-muted mb-4">Payment bhejne ke baad ye form bharein. Admin verify karke approve karega, phir balance add hoga.</p>
                 <div className="grid sm:grid-cols-2 gap-3 mb-4">
