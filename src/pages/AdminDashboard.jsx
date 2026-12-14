@@ -61,6 +61,7 @@ export default function AdminDashboard() {
 
   const [newSvcLabel, setNewSvcLabel] = useState('')
   const [newSvcIcon, setNewSvcIcon] = useState(null)
+  const [newSvcIconPreset, setNewSvcIconPreset] = useState('')
   const [newSvcBusy, setNewSvcBusy] = useState(false)
   const [newSvcMsg, setNewSvcMsg] = useState('')
   const handleAddService = async (e) => {
@@ -70,7 +71,7 @@ export default function AdminDashboard() {
     setNewSvcBusy(true); setNewSvcMsg('')
     try {
       const code = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + Math.random().toString(36).slice(2, 6)
-      let iconUrl = null
+      let iconUrl = newSvcIconPreset || null
       if (newSvcIcon) {
         const ext = (newSvcIcon.name.split('.').pop() || 'png').toLowerCase()
         const path = `${code}.${ext}`
@@ -82,7 +83,7 @@ export default function AdminDashboard() {
       if (error) throw error
       await reloadServices()
       setBulkService(code)
-      setNewSvcLabel(''); setNewSvcIcon(null)
+      setNewSvcLabel(''); setNewSvcIcon(null); setNewSvcIconPreset('')
       setNewSvcMsg(`Service "${label}" add ho gayi — ab is me stock add karein, user side par show ho jayegi.`)
     } catch (err) { setNewSvcMsg('Error: ' + (err.message || 'service add nahi hui')) }
     finally { setNewSvcBusy(false) }
@@ -480,8 +481,25 @@ export default function AdminDashboard() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div><label className="input-label">Service Name</label>
                         <input value={newSvcLabel} onChange={e => setNewSvcLabel(e.target.value)} placeholder="e.g. FB Simple Very Old IDs" className="input-field" required /></div>
-                      <div><label className="input-label">Icon (optional)</label>
+                      <div><label className="input-label">Icon upload (optional)</label>
                         <input type="file" accept="image/*" onChange={e => setNewSvcIcon(e.target.files?.[0] || null)} className="input-field" /></div>
+                    </div>
+                    <div>
+                      <label className="input-label">Ya in icons me se choose karein</label>
+                      <div className="flex flex-wrap gap-2 mt-1">
+                        {['facebook_simple_ids','fb_verified_ids','fb_confirm_location_ids','usa_virtual','usa_physical_numbers','whatsapp_numbers','tiktok_numbers','gmail_ids','wallet'].map(ic => {
+                          const url = `/icons/${ic}.png`
+                          const selected = newSvcIconPreset === url && !newSvcIcon
+                          return (
+                            <button type="button" key={ic} onClick={() => { setNewSvcIconPreset(url); setNewSvcIcon(null) }}
+                              className={`rounded-xl border-2 p-2 bg-surface ${selected ? 'border-primary shadow-glow' : 'border-border hover:border-primary/50'}`}
+                              title={ic}>
+                              <img src={url} alt="" className="h-10 w-10 object-contain" />
+                            </button>
+                          )
+                        })}
+                      </div>
+                      {newSvcIcon && <p className="text-xs text-muted mt-1">Uploaded icon use hoga: {newSvcIcon.name}</p>}
                     </div>
                     {newSvcMsg && <p className="text-sm text-primary font-semibold">{newSvcMsg}</p>}
                     <button type="submit" disabled={newSvcBusy} className="btn-primary disabled:opacity-50">{newSvcBusy ? 'Adding...' : 'Add Service'}</button>
