@@ -61,19 +61,19 @@ export default function Landing() {
       {/* ── Top Nav ─────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-40 bg-surface/85 backdrop-blur-md border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <button onClick={() => scrollTo('home')} className="flex items-center gap-2.5 min-w-0">
-            <span className="h-9 w-9 rounded-lg brand-gradient flex items-center justify-center font-bold text-white flex-shrink-0">B</span>
-            <span className="font-bold text-white tracking-tight truncate">Big Admin Laiba Store</span>
+          <button onClick={() => scrollTo('home')} className="text-xl sm:text-2xl font-black tracking-tight flex-shrink-0">
+            <span className="text-white">BIG</span> <span className="text-primary">ADMIN</span>
           </button>
           <nav className="flex items-center gap-1 sm:gap-2 text-sm font-semibold">
-            <button onClick={() => scrollTo('home')} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light">Home</button>
-            <button onClick={() => scrollTo('order')} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light">Order</button>
-            <button onClick={() => scrollTo('contact')} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light hidden sm:block">Contact</button>
+            <button onClick={() => scrollTo('home')} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light hidden sm:block">Home</button>
+            <button onClick={() => scrollTo('order')} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light">Products</button>
+            <button onClick={() => user ? navigate('/dashboard') : setShowSignIn(true)} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light hidden md:block">Orders</button>
+            <button onClick={() => navigate('/name-generator')} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light">Name Generator</button>
             <ThemeToggle />
             {user ? (
-              <button onClick={() => navigate('/dashboard')} className="btn-primary !px-4 !py-2">Dashboard</button>
+              <button onClick={() => navigate('/dashboard')} className="btn-primary !px-5 !py-2 !rounded-full">Dashboard</button>
             ) : (
-              <button onClick={() => setShowSignIn(true)} className="btn-primary !px-4 !py-2">Sign In</button>
+              <button onClick={() => setShowSignIn(true)} className="btn-primary !px-5 !py-2 !rounded-full">Login</button>
             )}
           </nav>
         </div>
