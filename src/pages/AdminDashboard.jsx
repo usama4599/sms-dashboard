@@ -10,6 +10,7 @@ const TABS = [
   { id: 'users',    label: 'All Users' },
   { id: 'numbers',  label: 'Manage Products' },
   { id: 'claimed',  label: 'Sold Products' },
+  { id: 'deposits', label: 'Deposit Requests' },
 ]
 
 export default function AdminDashboard() {
@@ -18,6 +19,7 @@ export default function AdminDashboard() {
   const [users,          setUsers]          = useState([])
   const [phoneNumbers,   setPhoneNumbers]   = useState([])
   const [claimedNumbers, setClaimedNumbers] = useState([])
+  const [depositRequests, setDepositRequests] = useState([])
   const [loading,        setLoading]        = useState(true)
   const [error,          setError]          = useState('')
 
@@ -77,6 +79,8 @@ export default function AdminDashboard() {
 
     if (claimedRes.error) throw new Error(claimedRes.error.message)
     setClaimedNumbers(claimedRes.data || [])
+    const depRes = await supabase.from('deposit_requests').select('*').order('created_at', { ascending: false })
+    setDepositRequests(depRes.data || [])
 
     setLoading(false)
   }, [])
@@ -598,6 +602,55 @@ export default function AdminDashboard() {
             )}
 
             {/* ── SETTINGS ──────────────────────────────────────────────── */}
+            {activeTab === 'deposits' && (
+              <div className="card">
+                <h2 className="text-lg font-semibold text-white mb-4">Deposit Requests ({depositRequests.filter(d => d.status === 'pending').length} pending)</h2>
+                {depositRequests.length === 0 ? (
+                  <p className="text-sm text-muted">No deposit requests yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead><tr className="text-left text-muted text-xs uppercase">
+                        <th className="py-2 pr-3">User</th><th className="py-2 pr-3">Amount</th><th className="py-2 pr-3">Method</th>
+                        <th className="py-2 pr-3">Sender Number</th><th className="py-2 pr-3">Transaction ID</th>
+                        <th className="py-2 pr-3">Screenshot</th><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Status</th><th className="py-2">Action</th>
+                      </tr></thead>
+                      <tbody>
+                        {depositRequests.map(d => (
+                          <tr key={d.id} className="border-t border-border">
+                            <td className="py-2.5 pr-3 text-white">{d.email || d.user_id}</td>
+                            <td className="py-2.5 pr-3 font-semibold text-white">Rs {d.amount}</td>
+                            <td className="py-2.5 pr-3 text-muted">{d.method}</td>
+                            <td className="py-2.5 pr-3 text-muted">{d.sender_number}</td>
+                            <td className="py-2.5 pr-3 text-muted">{d.transaction_id}</td>
+                            <td className="py-2.5 pr-3">{d.screenshot_url ? <a href={d.screenshot_url} target="_blank" rel="noreferrer" className="text-primary font-semibold">View</a> : <span className="text-muted">—</span>}</td>
+                            <td className="py-2.5 pr-3 text-muted">{new Date(d.created_at).toLocaleDateString()}</td>
+                            <td className="py-2.5 pr-3"><span className={d.status === 'approved' ? 'badge-success' : d.status === 'rejected' ? 'badge-muted' : 'badge-primary'}>{d.status}</span></td>
+                            <td className="py-2.5">
+                              {d.status === 'pending' && (
+                                <div className="flex gap-2">
+                                  <button className="btn-success !px-3 !py-1.5 text-xs" onClick={async () => {
+                                    if (!window.confirm(`Approve Rs ${d.amount} deposit? Balance user ke account me add ho jayega.`)) return
+                                    const { error } = await supabase.rpc('admin_approve_deposit', { p_id: d.id })
+                                    if (error) alert(error.message); else fetchAll()
+                                  }}>Approve</button>
+                                  <button className="btn-danger !px-3 !py-1.5 text-xs" onClick={async () => {
+                                    if (!window.confirm('Reject this deposit request?')) return
+                                    const { error } = await supabase.rpc('admin_reject_deposit', { p_id: d.id })
+                                    if (error) alert(error.message); else fetchAll()
+                                  }}>Reject</button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
             {activeTab === 'settings' && (
               <section>
                 <div className="max-w-lg">

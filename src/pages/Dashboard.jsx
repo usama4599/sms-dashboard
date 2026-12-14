@@ -105,6 +105,43 @@ export default function Dashboard() {
   const [productCategory, setProductCategory] = useState('All')
   const [claimedNumbers,  setClaimedNumbers]  = useState([])
   const [claimedLoading,  setClaimedLoading]  = useState(true)
+  const [depositForm, setDepositForm] = useState({ amount: '', method: 'JazzCash', sender: '', txn: '' })
+  const [depositFile, setDepositFile] = useState(null)
+  const [depositMsg, setDepositMsg] = useState('')
+  const [depositSending, setDepositSending] = useState(false)
+  const [myDeposits, setMyDeposits] = useState([])
+  const loadDeposits = useCallback(async () => {
+    const { data } = await supabase.from('deposit_requests').select('*').order('created_at', { ascending: false })
+    setMyDeposits(data || [])
+  }, [])
+  useEffect(() => { if (activeTab === 'wallet') loadDeposits() }, [activeTab, loadDeposits])
+  const submitDeposit = async (e) => {
+    e.preventDefault(); setDepositMsg('')
+    const amount = parseInt(depositForm.amount, 10)
+    if (!amount || amount <= 0 || !depositForm.sender.trim() || !depositForm.txn.trim()) {
+      setDepositMsg('Amount, apna payment number aur Transaction ID lazmi likhein.'); return
+    }
+    setDepositSending(true)
+    try {
+      let screenshotUrl = null
+      if (depositFile) {
+        const path = `${profile.id}/${Date.now()}-${depositFile.name}`
+        const { error: upErr } = await supabase.storage.from('deposit-screenshots').upload(path, depositFile)
+        if (upErr) throw upErr
+        screenshotUrl = supabase.storage.from('deposit-screenshots').getPublicUrl(path).data.publicUrl
+      }
+      const { error } = await supabase.from('deposit_requests').insert({
+        user_id: profile.id, email: profile.email, amount,
+        method: depositForm.method, sender_number: depositForm.sender.trim(),
+        transaction_id: depositForm.txn.trim(), screenshot_url: screenshotUrl,
+      })
+      if (error) throw error
+      setDepositMsg('Deposit request bhej di gayi hai. Admin approve karega to balance add ho jayega.')
+      setDepositForm({ amount: '', method: 'JazzCash', sender: '', txn: '' }); setDepositFile(null)
+      loadDeposits()
+    } catch (err) { setDepositMsg(err.message || 'Deposit request fail ho gayi, dobara try karein.') }
+    finally { setDepositSending(false) }
+  }
 
   // SMSOTPS mode
   const [smsProvider,          setSmsProvider]          = useState('d')
@@ -663,9 +700,58 @@ export default function Dashboard() {
                   <li>Screenshot WhatsApp +92 332 8910333 par share karein</li>
                   <li>Apni account email bhi likh dein taake balance jaldi add ho</li>
                 </ol>
+                <h3 className="font-bold text-white mt-6 mb-1">Add Balance — Deposit Request</h3>
+                <p className="text-sm text-muted mb-4">Payment bhejne ke baad ye form bharein. Admin verify karke approve karega, phir balance add hoga.</p>
+                <div className="grid sm:grid-cols-2 gap-3 mb-4">
+                  {['JazzCash', 'Easypaisa'].map(m => (
+                    <div key={m} className="rounded-2xl border border-border bg-surface-light p-4 text-center">
+                      <p className="font-bold text-white">{m}</p>
+                      <p className="text-xl font-black text-white mt-1 tracking-wide">{PAYMENT.number}</p>
+                      <p className="text-xs text-muted">{PAYMENT.accountName}</p>
+                      <button onClick={() => navigator.clipboard?.writeText(PAYMENT.number)} className="btn-secondary !px-4 !py-1.5 !rounded-full text-xs mt-2">📋 Copy Number</button>
+                    </div>
+                  ))}
+                </div>
+                <form onSubmit={submitDeposit} className="space-y-3">
+                  <div><label className="input-label">Amount (Rs)</label>
+                    <input type="number" min="1" value={depositForm.amount} onChange={e => setDepositForm(f => ({ ...f, amount: e.target.value }))} placeholder="Rs" className="input-field w-full" /></div>
+                  <div><label className="input-label">Payment Method</label>
+                    <select value={depositForm.method} onChange={e => setDepositForm(f => ({ ...f, method: e.target.value }))} className="input-field w-full">
+                      <option>JazzCash</option><option>Easypaisa</option>
+                    </select></div>
+                  <div><label className="input-label">Your Payment Number</label>
+                    <input type="tel" value={depositForm.sender} onChange={e => setDepositForm(f => ({ ...f, sender: e.target.value }))} placeholder="03XX-XXXXXXX" className="input-field w-full" /></div>
+                  <div><label className="input-label">Transaction ID</label>
+                    <input value={depositForm.txn} onChange={e => setDepositForm(f => ({ ...f, txn: e.target.value }))} placeholder="Transaction ID likhein" className="input-field w-full" /></div>
+                  <div><label className="input-label">Screenshot (optional)</label>
+                    <input type="file" accept="image/*" onChange={e => setDepositFile(e.target.files?.[0] || null)} className="input-field w-full" /></div>
+                  {depositMsg && <p className="text-sm text-primary font-semibold">{depositMsg}</p>}
+                  <button type="submit" disabled={depositSending} className="btn-primary w-full !py-3 !rounded-full disabled:opacity-50">
+                    {depositSending ? 'Bhej raha hai…' : '📤 Submit Deposit Request'}
+                  </button>
+                </form>
+                <h3 className="font-bold text-white mt-8 mb-3">Deposit History</h3>
+                {myDeposits.length === 0 ? (
+                  <p className="text-sm text-muted">Abhi koi deposit request nahi hai.</p>
+                ) : (
+                  <div className="overflow-x-auto"><table className="w-full text-sm">
+                    <thead><tr className="text-left text-muted text-xs uppercase">
+                      <th className="py-2 pr-3">Amount</th><th className="py-2 pr-3">Method</th><th className="py-2 pr-3">Transaction ID</th><th className="py-2 pr-3">Date</th><th className="py-2">Status</th>
+                    </tr></thead>
+                    <tbody>{myDeposits.map(d => (
+                      <tr key={d.id} className="border-t border-border">
+                        <td className="py-2.5 pr-3 font-semibold text-white">Rs {d.amount}</td>
+                        <td className="py-2.5 pr-3 text-muted">{d.method}</td>
+                        <td className="py-2.5 pr-3 text-muted">{d.transaction_id}</td>
+                        <td className="py-2.5 pr-3 text-muted">{new Date(d.created_at).toLocaleDateString()}</td>
+                        <td className="py-2.5"><span className={d.status === 'approved' ? 'badge-success' : d.status === 'rejected' ? 'badge-muted' : 'badge-primary'}>{d.status}</span></td>
+                      </tr>
+                    ))}</tbody>
+                  </table></div>
+                )}
                 <button
                   onClick={() => window.open(WHATSAPP_LINK, '_blank', 'noopener,noreferrer')}
-                  className="w-full rounded-lg px-4 py-3 bg-success text-white font-semibold hover:opacity-90 transition-opacity"
+                  className="w-full rounded-lg px-4 py-3 mt-5 bg-success text-white font-semibold hover:opacity-90 transition-opacity"
                 >
                   Send Screenshot on WhatsApp
                 </button>
