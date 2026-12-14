@@ -69,6 +69,18 @@ function PriceSkeleton() {
   )
 }
 
+
+const SERVICE_ICONS = {
+  facebook_simple_ids: { glyph: 'f', bg: '#1877F2' },
+  fb_verified_ids: { glyph: '✓', bg: '#0ea5e9' },
+  fb_confirm_location_ids: { glyph: '◎', bg: '#2563eb' },
+  usa_virtual: { glyph: 'US', bg: '#b91c1c' },
+  usa_physical_numbers: { glyph: 'US', bg: '#1d4ed8' },
+  whatsapp_numbers: { glyph: '✆', bg: '#25D366' },
+  tiktok_numbers: { glyph: '♪', bg: '#111111' },
+  gmail_ids: { glyph: 'M', bg: '#ea4335' },
+}
+
 export default function Dashboard() {
   const { profile, credits, refreshProfile } = useAuth()
   const navigate = useNavigate()
@@ -652,21 +664,19 @@ export default function Dashboard() {
 
             {/* MANUAL MODE — PRODUCTS */}
             {numberSource === 'manual' && activeTab === 'products' && (
-              <div className="card mb-8">
-                <div className="flex items-center justify-between gap-3 mb-5">
-                  <h2 className="text-lg font-semibold text-white">Products</h2>
-                  <span className="text-muted text-xs">Credentials stay hidden until you buy</span>
-                </div>
+              <div className="mb-8">
+                <h2 className="text-xl font-bold text-white">All Products</h2>
+                <p className="text-muted text-sm mb-5">Every product comes with instant delivery — stock updates live.</p>
 
                 {claimError   && <div className="bg-danger/10 border border-danger/30 text-danger text-sm rounded-lg px-4 py-3 mb-4">{claimError}</div>}
                 {claimSuccess && <div className="bg-success/10 border border-success/30 text-success text-sm rounded-lg px-4 py-3 mb-4">{claimSuccess}</div>}
 
                 {stockLoading ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {[1,2,3,4].map(i => <Skeleton key={i} className="h-36" />)}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    {[1,2,3,4,5,6,7,8].map(i => <Skeleton key={i} className="h-48" />)}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     {SERVICES.map(svc => {
                       const info = stockByService[svc.code]
                       const tiers = info?.tierList?.length
@@ -682,65 +692,86 @@ export default function Dashboard() {
                       const qty = Math.min(quantities[svc.code] || 1, Math.max(count, 1))
                       const total = price !== null ? price * qty : null
                       const setQty = (v) => setQuantities(q => ({ ...q, [svc.code]: Math.max(1, Math.min(v, Math.max(count, 1))) }))
+                      const icon = SERVICE_ICONS[svc.code] || { glyph: '•', bg: '#666' }
                       return (
-                        <div key={svc.code} className="product-card rounded-lg border border-border bg-surface-light p-4 flex flex-col gap-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="font-semibold text-white">{svc.label}</p>
-                            {totalStock > 0
-                              ? <span className="badge-success text-xs flex-shrink-0">{totalStock} in stock</span>
-                              : <span className="badge-muted text-xs flex-shrink-0">Out of stock</span>}
+                        <div key={svc.code} className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
+                          <div className="h-12 w-12 rounded-full flex items-center justify-center text-white font-bold text-lg" style={{ backgroundColor: icon.bg }}>
+                            {icon.glyph}
                           </div>
-                          {tiers.length > 0 ? (
-                            <div>
-                              <label className="block text-xs text-muted mb-1.5">Choose Price</label>
-                              <select
-                                value={price}
-                                onChange={e => {
-                                  setSelectedPrices(sp => ({ ...sp, [svc.code]: Number(e.target.value) }))
-                                  setQuantities(q => ({ ...q, [svc.code]: 1 }))
-                                }}
-                                className="input-field w-full"
-                              >
-                                {tiers.map(t => (
-                                  <option key={t.cost} value={t.cost}>
-                                    {t.cost} credits — {t.count} available
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          ) : (
-                            <p className="text-sm text-muted">Not available right now</p>
+                          <p className="font-semibold text-white text-sm leading-tight mt-1">{svc.label}</p>
+                          {price !== null
+                            ? <p className="text-primary font-bold">Rs {price}</p>
+                            : <p className="text-muted font-bold">—</p>}
+                          {totalStock > 0
+                            ? <p className="text-xs text-muted"><span className="inline-block h-1.5 w-1.5 rounded-full bg-success mr-1 align-middle" />{totalStock} in stock</p>
+                            : <p className="text-xs text-muted">Out of stock</p>}
+                          {tiers.length > 0 && (
+                            <select
+                              value={price}
+                              onChange={e => {
+                                setSelectedPrices(sp => ({ ...sp, [svc.code]: Number(e.target.value) }))
+                                setQuantities(q => ({ ...q, [svc.code]: 1 }))
+                              }}
+                              className="input-field w-full !py-1.5 text-sm mt-1"
+                              aria-label="Choose Price"
+                            >
+                              {tiers.map(t => (
+                                <option key={t.cost} value={t.cost}>
+                                  Rs {t.cost} — {t.count} available
+                                </option>
+                              ))}
+                            </select>
                           )}
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs text-muted">Quantity</span>
-                            <div className="flex items-center gap-1">
-                              <button onClick={() => setQty(qty - 1)} disabled={count === 0 || qty <= 1}
-                                className="h-8 w-8 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">−</button>
-                              <input
-                                type="number" min="1" max={Math.max(count, 1)} value={qty}
-                                onChange={e => setQty(parseInt(e.target.value, 10) || 1)}
-                                disabled={count === 0}
-                                className="input-field !w-16 !py-1.5 text-center"
-                              />
-                              <button onClick={() => setQty(qty + 1)} disabled={count === 0 || qty >= count}
-                                className="h-8 w-8 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">+</button>
-                            </div>
+                          <div className="flex items-center gap-1 mt-1">
+                            <button onClick={() => setQty(qty - 1)} disabled={count === 0 || qty <= 1}
+                              className="h-7 w-7 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">−</button>
+                            <input
+                              type="number" min="1" max={Math.max(count, 1)} value={qty}
+                              onChange={e => setQty(parseInt(e.target.value, 10) || 1)}
+                              disabled={count === 0}
+                              className="input-field !w-14 !py-1 text-center text-sm"
+                            />
+                            <button onClick={() => setQty(qty + 1)} disabled={count === 0 || qty >= count}
+                              className="h-7 w-7 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">+</button>
                           </div>
                           {total !== null && credits < total && (
-                            <p className="text-xs text-danger/80">Not enough credits — top up in Wallet to buy.</p>
+                            <p className="text-xs text-danger/80">Not enough credits — top up in Wallet.</p>
                           )}
                           <button
                             onClick={() => handleBuyProduct(svc, price, qty, total)}
                             disabled={count === 0 || price === null || credits < total || buyingService !== null}
-                            className="btn-primary w-full mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="btn-primary w-full mt-auto !rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            {buying ? 'Buying…' : count === 0 ? 'Out of Stock' : `Buy ${qty} for ${total} credits`}
+                            {buying ? 'Buying…' : count === 0 ? 'Out of Stock' : qty > 1 ? `Buy Now · Rs ${total}` : 'Buy Now'}
                           </button>
                         </div>
                       )
                     })}
+                    <div className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
+                      <div className="h-12 w-12 rounded-full flex items-center justify-center text-white font-bold text-lg" style={{ backgroundColor: '#f59e0b' }}>Rs</div>
+                      <p className="font-semibold text-white text-sm mt-1">Wallet</p>
+                      <p className="text-xs text-muted">Deposit balance once, then buy any product in one click.</p>
+                      <p className="text-primary font-bold">{credits} credits</p>
+                      <button onClick={() => setActiveTab('wallet')} className="btn-primary w-full mt-auto !rounded-full">
+                        Add Balance
+                      </button>
+                    </div>
                   </div>
                 )}
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-4">
+                  {[
+                    ['Instant Delivery', 'You get your details right after payment.'],
+                    ['2 Hours Replacement', 'A faulty ID is replaced within 2 hours.'],
+                    ['Secure Payment', 'Safe payment via JazzCash / EasyPaisa.'],
+                    ['Live Stock', 'The stock you see is the real stock.'],
+                  ].map(([title, text]) => (
+                    <div key={title} className="rounded-2xl border border-border bg-surface-light p-4 text-center shadow-sm">
+                      <p className="font-semibold text-white text-sm">{title}</p>
+                      <p className="text-xs text-muted mt-1">{text}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
