@@ -667,7 +667,7 @@ export default function AdminDashboard() {
                       </thead>
                       <tbody>
                         {filteredPhoneNumbers.map(n => (
-                          <PhoneNumberRow key={n.id} phoneNumber={n} onDeleted={handleNumberDeleted} />
+                          <PhoneNumberRow key={n.id} phoneNumber={n} onDeleted={handleNumberDeleted} serviceLabel={SERVICES.find(x => x.code === n.service)?.label} serviceIcon={SERVICES.find(x => x.code === n.service)?.icon_url} />
                         ))}
                       </tbody>
                     </table>
