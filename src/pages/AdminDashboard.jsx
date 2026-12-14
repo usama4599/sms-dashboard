@@ -83,6 +83,14 @@ export default function AdminDashboard() {
     finally { setNewSvcBusy(false) }
   }
 
+  const handleDeleteService = async (svc) => {
+    if (!window.confirm(`"${svc.label}" service delete kar dein? User dashboard se hat jayegi.`)) return
+    const { error } = await supabase.from('services').update({ active: false }).eq('code', svc.code)
+    if (error) { setNewSvcMsg('Error: ' + error.message); return }
+    await reloadServices()
+    setNewSvcMsg(`Service "${svc.label}" delete ho gayi — user side se hat gayi hai.`)
+  }
+
   // ── Core data fetch ───────────────────────────────────────────────────────
   const fetchAll = useCallback(async () => {
     setError('')
@@ -451,6 +459,15 @@ export default function AdminDashboard() {
                     </div>
                     {newSvcMsg && <p className="text-sm text-primary font-semibold">{newSvcMsg}</p>}
                     <button type="submit" disabled={newSvcBusy} className="btn-primary disabled:opacity-50">{newSvcBusy ? 'Adding...' : 'Add Service'}</button>
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      {SERVICES.map(svc => (
+                        <span key={svc.code} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-white">
+                          {svc.icon_url && <img src={svc.icon_url} alt="" className="h-4 w-4 object-contain" />}
+                          {svc.label}
+                          <button type="button" onClick={() => handleDeleteService(svc)} title="Delete service" className="text-danger font-bold hover:opacity-70">🗑</button>
+                        </span>
+                      ))}
+                    </div>
                   </form>
 
                   <form onSubmit={handleBulkAdd} className="space-y-4">
