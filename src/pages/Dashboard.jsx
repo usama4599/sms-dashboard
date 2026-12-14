@@ -41,7 +41,7 @@ function normalizeOffers(raw) {
 function friendlyError(raw) {
   if (!raw) return 'Something went wrong. Please try again.'
   const lower = raw.toLowerCase()
-  if (lower.includes('insufficient credit'))                   return 'Insufficient Credits'
+  if (lower.includes('insufficient credit'))                   return 'Insufficient Balance (PKR)'
   if (lower.includes('balance') || lower.includes('credit'))  return 'Insufficient balance. Please top up and try again.'
   if (lower.includes('available') || lower.includes('no numbers')) return 'No numbers are available for this selection right now. Try a different country or service.'
   if (lower.includes('timeout') || lower.includes('network'))  return 'Connection issue. Please check your internet and try again.'
@@ -387,7 +387,7 @@ export default function Dashboard() {
   const handleBuyProduct = async (svc, price, qty = 1, expectedTotal = null) => {
     if (buyingService) return
     const total = price * qty
-    if (!window.confirm(`Buy ${qty} x ${svc.label} for ${total} credits? Credentials will be revealed in Orders after purchase.`)) return
+    if (!window.confirm(`Buy ${qty} x ${svc.label} for Rs ${total}? Credentials will be revealed in Orders after purchase.`)) return
     setClaimError(''); setClaimSuccess('')
     setBuyingService(`${svc.code}:${price}`)
     try {
@@ -398,13 +398,13 @@ export default function Dashboard() {
         p_cost: price,
       })
       if (rpcError) throw rpcError
-      setClaimSuccess(`Purchase successful! ${expectedTotal ?? ''} credits deducted. ${qty} x ${svc.label} added to your Orders.`)
+      setClaimSuccess(`Purchase successful! Rs ${expectedTotal ?? ''} deducted. ${qty} x ${svc.label} added to your Orders.`)
       await Promise.all([refreshProfile(), fetchStock(), fetchClaimedNumbers()])
       setActiveTab('orders')
       setTimeout(() => setClaimSuccess(''), 6000)
     } catch (err) {
       const msg = err.message || ''
-      if (msg.includes('Insufficient credits')) setClaimError('Insufficient Credits')
+      if (msg.includes('Insufficient credits')) setClaimError('Insufficient Balance (PKR)')
       else if (msg.includes('Out of stock'))    setClaimError('This product just went out of stock.')
       else if (msg.includes('Price changed'))   setClaimError('Price just changed — stock refreshed, please check the new total and buy again.')
       else                                       setClaimError(friendlyError(msg))
@@ -436,7 +436,7 @@ export default function Dashboard() {
     // Requirement: check credits BEFORE calling SMSOTPS. If insufficient,
     // never contact the provider — just show the error.
     if (credits < sellingPrice) {
-      setClaimError('Insufficient Credits')
+      setClaimError('Insufficient Balance (PKR)')
       return
     }
 
@@ -509,7 +509,7 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             <div className="hidden sm:flex items-center gap-2 bg-surface border border-border rounded-lg px-3 py-2 text-sm h-9">
-              <span className="text-muted">Credits:</span>
+              <span className="text-muted">Balance:</span>
               <span className="font-bold text-primary-light">{credits}</span>
             </div>
             {numberSource === 'smsotps' && smsBalance !== null && (
@@ -519,7 +519,7 @@ export default function Dashboard() {
                 {smsCurrency && <span className="text-xs text-muted">{smsCurrency}</span>}
               </div>
             )}
-            <button onClick={() => navigate('/top-up')} className="btn-secondary !px-3 !py-2 gap-1.5" title="Top up credits">
+            <button onClick={() => navigate('/top-up')} className="btn-secondary !px-3 !py-2 gap-1.5" title="Top up balance">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
               </svg>
@@ -574,7 +574,7 @@ export default function Dashboard() {
                       Browse Products
                     </button>
                     <span className="text-sm font-semibold bg-white/15 rounded-lg px-4 py-2.5">
-                      Balance: {credits} credits
+                      Balance: Rs {credits}
                     </span>
                   </div>
                 </div>
@@ -595,8 +595,8 @@ export default function Dashboard() {
                       return (
                         <div key={`${svc.code}:${price}`} className="rounded-lg border border-border bg-surface-light p-4 flex items-center justify-between gap-3">
                           <div>
-                            <p className="font-semibold text-white">{svc.label}{price !== null ? ` — ${price} credits` : ''}</p>
-                            <p className="text-sm text-muted">{price !== null ? `${price} credits` : 'Not available right now'}</p>
+                            <p className="font-semibold text-white">{svc.label}{price !== null ? ` — Rs ${price}` : ''}</p>
+                            <p className="text-sm text-muted">{price !== null ? `Rs ${price}` : 'Not available right now'}</p>
                           </div>
                           {count > 0
                             ? <span className="badge-success text-xs flex-shrink-0">{info.count} in stock{info.tiers > 1 ? ` · ${count} at this price` : ''}</span>
@@ -620,11 +620,11 @@ export default function Dashboard() {
             )}
 
             {/* WALLET TAB */}
-            {activeTab === 'wallet' && (
+            Rs {activeTab === 'wallet' && (
               <div className="card mb-8">
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <h2 className="text-lg font-semibold text-white">Wallet</h2>
-                  <span className="badge-success">Balance: {credits} credits</span>
+                  <span className="badge-success">Balance: {credits}</span>
                 </div>
                 <p className="text-sm text-muted mb-4">
                   Balance add karne ke liye pese <span className="text-white font-semibold">{PAYMENT.methods}</span> me
@@ -645,7 +645,7 @@ export default function Dashboard() {
                   </div>
                   <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
                     <span className="text-sm text-muted">Exchange Rate</span>
-                    <span className="text-sm font-semibold text-white">1 Credit = 1 PKR</span>
+                    <span className="text-sm font-semibold text-white">Balance in PKR</span>
                   </div>
                 </div>
                 <ol className="space-y-1.5 text-sm text-muted mb-5 list-decimal list-inside">
@@ -695,9 +695,7 @@ export default function Dashboard() {
                       const icon = SERVICE_ICONS[svc.code] || { glyph: '•', bg: '#666' }
                       return (
                         <div key={svc.code} className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
-                          <div className="h-12 w-12 rounded-full flex items-center justify-center text-white font-bold text-lg" style={{ backgroundColor: icon.bg }}>
-                            {icon.glyph}
-                          </div>
+                          <img src={`/icons/${svc.code}.png`} alt={svc.label} className="h-14 w-14 object-contain" />
                           <p className="font-semibold text-white text-sm leading-tight mt-1">{svc.label}</p>
                           {price !== null
                             ? <p className="text-primary font-bold">Rs {price}</p>
@@ -735,7 +733,7 @@ export default function Dashboard() {
                               className="h-7 w-7 rounded-lg bg-surface border border-border text-white font-bold disabled:opacity-40">+</button>
                           </div>
                           {total !== null && credits < total && (
-                            <p className="text-xs text-danger/80">Not enough credits — top up in Wallet.</p>
+                            <p className="text-xs text-danger/80">Not enough PKR balance — top up in Wallet.</p>
                           )}
                           <button
                             onClick={() => handleBuyProduct(svc, price, qty, total)}
@@ -748,10 +746,10 @@ export default function Dashboard() {
                       )
                     })}
                     <div className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
-                      <div className="h-12 w-12 rounded-full flex items-center justify-center text-white font-bold text-lg" style={{ backgroundColor: '#f59e0b' }}>Rs</div>
+                      <img src="/icons/wallet.png" alt="Wallet" className="h-14 w-14 object-contain" />
                       <p className="font-semibold text-white text-sm mt-1">Wallet</p>
                       <p className="text-xs text-muted">Deposit balance once, then buy any product in one click.</p>
-                      <p className="text-primary font-bold">{credits} credits</p>
+                      <p className="text-primary font-bold">Rs {credits}</p>
                       <button onClick={() => setActiveTab('wallet')} className="btn-primary w-full mt-auto !rounded-full">
                         Add Balance
                       </button>

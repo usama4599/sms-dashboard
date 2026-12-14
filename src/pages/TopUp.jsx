@@ -33,8 +33,8 @@ export default function TopUp() {
               </svg>
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white">Top Up Credits</h1>
-              <p className="text-muted text-sm mt-0.5">Need more credits?</p>
+              <h1 className="text-xl font-bold text-white">Top Up Balance</h1>
+              <p className="text-muted text-sm mt-0.5">Need more balance?</p>
             </div>
           </div>
 
@@ -43,12 +43,12 @@ export default function TopUp() {
 
             <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
               <span className="text-sm text-muted">Minimum Top Up</span>
-              <span className="text-sm font-semibold text-white">500 Credits</span>
+              <span className="text-sm font-semibold text-white">Rs 500</span>
             </div>
 
             <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
               <span className="text-sm text-muted">Exchange Rate</span>
-              <span className="text-sm font-semibold text-white">1 Credit = 1 PKR</span>
+              <span className="text-sm font-semibold text-white">Balance in PKR</span>
             </div>
 
           </div>
@@ -99,7 +99,7 @@ export default function TopUp() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <p className="text-xs text-primary-light leading-relaxed">
-              Send payment to JazzCash / Easypaisa 0332-8910333 (Rimsha Fareed), then share the screenshot on WhatsApp +92 332 8910333. Credits are added shortly after confirmation.
+              Send payment to JazzCash / Easypaisa 0332-8910333 (Rimsha Fareed), then share the screenshot on WhatsApp +92 332 8910333. PKR balance is added shortly after confirmation.
             </p>
           </div>
         </div>

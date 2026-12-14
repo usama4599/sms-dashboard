@@ -191,7 +191,7 @@ export default function AdminDashboard() {
       '⚠️ Delete All Sold Products?\n\n' +
       'This will remove ALL sold product records from the Admin Dashboard only.\n' +
       'Buyers will still see their products in their Orders.\n\n' +
-      '• Credits will NOT be refunded.\n' +
+      '• PKR will NOT be refunded.\n' +
       '• Products will NOT return to Available.\n' +
       '• This action cannot be undone.\n\n' +
       'Are you sure?'
@@ -270,7 +270,7 @@ export default function AdminDashboard() {
             <span className="text-3xl font-bold text-white">{users.length}</span>
           </div>
           <div className="stat-card">
-            <span className="text-muted text-sm">Credits in Circulation</span>
+            <span className="text-muted text-sm">PKR in Circulation</span>
             <span className="text-3xl font-bold text-white">{totalCreditsInCirculation}</span>
           </div>
           <div className="stat-card">
@@ -350,9 +350,9 @@ export default function AdminDashboard() {
                         <tr>
                           <th>User</th>
                           <th>Role</th>
-                          <th>Credits</th>
+                          <th>PKR Balance</th>
                           <th>Joined</th>
-                          <th>Adjust Credits</th>
+                          <th>Adjust PKR</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -421,7 +421,7 @@ export default function AdminDashboard() {
                         </select>
                       </div>
                       <div>
-                        <label className="input-label">Price (credits per product)</label>
+                        <label className="input-label">Price (PKR per product)</label>
                         <input
                           type="number"
                           min="1"

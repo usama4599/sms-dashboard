@@ -122,7 +122,7 @@ export default function Landing() {
                   const count = tier.count
                   return (
                     <li key={`${svc.code}:${tier.cost}`} className="flex items-center justify-between gap-3 py-2">
-                      <span className="text-white/95 text-sm sm:text-base">{svc.label}{tier.cost !== null ? ` — ${tier.cost} credits` : ''}</span>
+                      <span className="text-white/95 text-sm sm:text-base">{svc.label}{tier.cost !== null ? ` — Rs ${tier.cost}` : ''}</span>
                       {count > 0
                         ? <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-primary">{info.count} in stock{info.tierList.length > 1 ? ` · ${count} at this price` : ''}</span>
                         : <span className="rounded-full bg-white/25 px-3 py-1 text-xs font-semibold text-white">Out of stock</span>}
@@ -206,14 +206,14 @@ export default function Landing() {
               return (
                 <div key={`${svc.code}:${price}`} className="product-card rounded-2xl border border-border bg-surface-light p-4 flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold text-white text-sm">{svc.label}{price !== null ? ` — ${price} credits` : ''}</p>
+                    <p className="font-semibold text-white text-sm">{svc.label}{price !== null ? ` — Rs ${price}` : ''}</p>
                     {count > 0
                       ? <span className="badge-success text-xs flex-shrink-0">{info.count} in stock{info.tierList.length > 1 ? ` · ${count} at this price` : ''}</span>
                       : <span className="badge-muted text-xs flex-shrink-0">Out of stock</span>}
                   </div>
                   <p className="text-sm text-muted">
-                    {price !== null
-                      ? <span className="text-white font-bold">{price} credits</span>
+                    Rs {price !== null
+                      ? <span className="text-white font-bold">{price}</span>
                       : 'Price jald available hoga'}
                   </p>
                   <ul className="text-xs text-muted space-y-1">
