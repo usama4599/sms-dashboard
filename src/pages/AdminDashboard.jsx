@@ -23,6 +23,10 @@ export default function AdminDashboard() {
   const [payMsg, setPayMsg] = useState('')
   const [priceEdits, setPriceEdits] = useState({})
   const [priceMsg, setPriceMsg] = useState('')
+  const [editingSvc, setEditingSvc] = useState(null)
+  const [editSvcLabel, setEditSvcLabel] = useState('')
+  const [editSvcIcon, setEditSvcIcon] = useState('')
+  const [editSvcIconFile, setEditSvcIconFile] = useState(null)
   const getService = (code) => SERVICES.find(x => x.code === code) || { code, label: code }
   const [activeTab, setActiveTab] = useState('users')
 
@@ -129,6 +133,24 @@ export default function AdminDashboard() {
       .eq('service', service).eq('cost', oldCost).eq('status', 'available')
     setPriceMsg(error ? 'Error: ' + error.message : `Price Rs ${oldCost} → Rs ${newCost} update ho gayi — user side par live hai.`)
     if (!error) fetchAll()
+  }
+
+  const saveServiceEdit = async () => {
+    if (!editingSvc) return
+    let iconUrl = editSvcIcon || editingSvc.icon_url
+    if (editSvcIconFile) {
+      const path = `${editingSvc.code}-${Date.now()}-${editSvcIconFile.name.replace(/[^a-zA-Z0-9.]/g, '_')}`
+      const { error: upErr } = await supabase.storage.from('service-icons').upload(path, editSvcIconFile)
+      if (upErr) { setNewSvcMsg('Icon upload error: ' + upErr.message); return }
+      iconUrl = supabase.storage.from('service-icons').getPublicUrl(path).data.publicUrl
+    }
+    const { error } = await supabase.from('services')
+      .update({ label: editSvcLabel.trim() || editingSvc.label, icon_url: iconUrl })
+      .eq('code', editingSvc.code)
+    if (error) { setNewSvcMsg('Error: ' + error.message); return }
+    setEditingSvc(null); setEditSvcIconFile(null)
+    await reloadServices()
+    setNewSvcMsg('Service update ho gayi — user side par live hai.')
   }
 
   // ── Core data fetch ───────────────────────────────────────────────────────
@@ -521,10 +543,33 @@ export default function AdminDashboard() {
                         <span key={svc.code} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-white">
                           {svc.icon_url && <img src={svc.icon_url} alt="" className="h-4 w-4 object-contain" />}
                           {svc.label}
+                          <button type="button" onClick={() => { setEditingSvc(svc); setEditSvcLabel(svc.label); setEditSvcIcon(svc.icon_url || ''); setEditSvcIconFile(null) }} title="Edit service" className="hover:opacity-70">✏️</button>
                           <button type="button" onClick={() => handleDeleteService(svc)} title="Delete service" className="text-danger font-bold hover:opacity-70">🗑</button>
                         </span>
                       ))}
                     </div>
+                    {editingSvc && (
+                      <div className="rounded-xl border border-primary/40 bg-surface p-3 space-y-2">
+                        <p className="text-sm font-bold text-white">✏️ Edit: {editingSvc.label}</p>
+                        <input value={editSvcLabel} onChange={e => setEditSvcLabel(e.target.value)} className="input-field w-full" placeholder="Service name" />
+                        <div className="flex flex-wrap gap-2">
+                          {['facebook_simple_ids','fb_verified_ids','fb_confirm_location_ids','usa_virtual','usa_physical_numbers','whatsapp_numbers','tiktok_numbers','gmail_ids','wallet'].map(ic => {
+                            const url = `/icons/${ic}.png`
+                            return (
+                              <button type="button" key={ic} onClick={() => { setEditSvcIcon(url); setEditSvcIconFile(null) }}
+                                className={`rounded-xl border-2 p-2 bg-surface ${editSvcIcon === url && !editSvcIconFile ? 'border-primary shadow-glow' : 'border-border hover:border-primary/50'}`}>
+                                <img src={url} alt="" className="h-8 w-8 object-contain" />
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <input type="file" accept="image/*" onChange={e => setEditSvcIconFile(e.target.files?.[0] || null)} className="input-field w-full" />
+                        <div className="flex gap-2">
+                          <button type="button" onClick={saveServiceEdit} className="btn-primary !px-4 !py-2">Save</button>
+                          <button type="button" onClick={() => setEditingSvc(null)} className="btn-secondary !px-4 !py-2">Cancel</button>
+                        </div>
+                      </div>
+                    )}
                   </form>
 
                   <form onSubmit={handleBulkAdd} className="space-y-4">
