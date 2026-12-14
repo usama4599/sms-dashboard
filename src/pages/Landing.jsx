@@ -91,7 +91,7 @@ export default function Landing() {
               <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold text-white leading-tight">
                 Facebook IDs &amp; USA Numbers, Super Easy.
               </h1>
-              <p className="mt-3 text-sm sm:text-base text-white/90 leading-relaxed max-w-lg">
+              <p className="mt-3 text-sm sm:text-base text-white leading-relaxed max-w-lg">
                 Simple IDs, Verified IDs, Confirm Location IDs, USA Virtual &amp; Physical Numbers,
                 WhatsApp and TikTok Numbers, Gmail IDs — everything in one place, with instant delivery.
               </p>
@@ -122,15 +122,15 @@ export default function Landing() {
                   const count = tier.count
                   return (
                     <li key={`${svc.code}:${tier.cost}`} className="flex items-center justify-between gap-3 py-2">
-                      <span className="text-white/95 text-sm sm:text-base">{svc.label}{tier.cost !== null ? ` — Rs ${tier.cost}` : ''}</span>
+                      <span className="text-white text-sm sm:text-base">{svc.label}{tier.cost !== null ? ` — Rs ${tier.cost}` : ''}</span>
                       {count > 0
-                        ? <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-primary">{info.count} in stock{info.tierList.length > 1 ? ` · ${count} at this price` : ''}</span>
+                        ? <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-primary">{info.count}{' '}in stock{info.tierList.length > 1 ? ` · ${count} at this price` : ''}</span>
                         : <span className="rounded-full bg-white/25 px-3 py-1 text-xs font-semibold text-white">Out of stock</span>}
                     </li>
                   )
                 })}
               </ul>
-              <p className="mt-3 text-xs text-white/80">Sign in karke buy karein — credential purchase ke foran baad mil jata hai.</p>
+              <p className="mt-3 text-xs text-white">Sign in karke buy karein — credential purchase ke foran baad mil jata hai.</p>
             </div>
           </div>
         </div>
@@ -195,11 +195,11 @@ export default function Landing() {
             const price = info?.minCost ?? null
             return (
               <div key={svc.code} className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
-                <img src={`/icons/${svc.code}.png`} alt={svc.label} className="h-14 w-14 object-contain" />
+                <img src={`/icons/${svc.code}.png`} alt="" className="h-14 w-14 object-contain" />
                 <p className="font-semibold text-white text-sm leading-tight mt-1">{svc.label}</p>
-                {price !== null ? <p className="text-primary font-bold">Rs {price}</p> : <p className="text-muted font-bold">—</p>}
+                {price !== null ? <p className="text-primary font-bold">Rs {' '}{price}</p> : <p className="text-muted font-bold">—</p>}
                 {totalStock > 0
-                  ? <p className="text-xs text-muted"><span className="inline-block h-1.5 w-1.5 rounded-full bg-success mr-1 align-middle" />{totalStock} in stock</p>
+                  ? <p className="text-xs text-muted"><span className="inline-block h-1.5 w-1.5 rounded-full bg-success mr-1 align-middle" />{totalStock}{' '}in stock</p>
                   : <p className="text-xs text-muted">Out of stock</p>}
                 <button
                   onClick={() => user ? navigate('/dashboard?tab=products') : setShowSignIn(true)}
@@ -212,7 +212,7 @@ export default function Landing() {
             )
           })}
           <div className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
-            <img src="/icons/wallet.png" alt="Wallet" className="h-14 w-14 object-contain" />
+            <img src="/icons/wallet.png" alt="" className="h-14 w-14 object-contain" />
             <p className="font-semibold text-white text-sm mt-1">Wallet</p>
             <p className="text-xs text-muted">Deposit balance once, then buy any product in one click.</p>
             <button onClick={() => user ? navigate('/dashboard?tab=wallet') : setShowSignIn(true)} className="btn-primary w-full mt-auto !rounded-full">
@@ -227,7 +227,7 @@ export default function Landing() {
             ['🔒', 'Secure Payment', 'Safe payment via JazzCash / EasyPaisa.'],
             ['📦', 'Live Stock', 'The stock you see is the real stock.'],
           ].map(([icon, title, text]) => (
-            <div key={title} className="rounded-2xl border border-border bg-surface-light p-5 text-center shadow-sm">
+            <div key={title} className="rounded-2xl border border-border bg-surface-light p-5 text-center shadow-sm h-full">
               <p className="text-2xl">{icon}</p>
               <p className="font-semibold text-white text-sm mt-2">{title}</p>
               <p className="text-xs text-muted mt-1">{text}</p>
@@ -252,14 +252,14 @@ export default function Landing() {
             <p className="text-2xl mb-2">💳</p>
             <h3 className="font-bold text-white">Payment Details</h3>
             <p className="text-sm text-muted mt-1">Wallet balance add karne ke liye payment yahan bhejein:</p>
-            <p className="text-sm text-white mt-3">{PAYMENT.methods}<br /><span className="font-semibold">{PAYMENT.number}</span><br />Account: {PAYMENT.accountName}</p>
+            <p className="text-sm text-white mt-3">{PAYMENT.methods}<br /><span className="font-semibold">{PAYMENT.number}</span><br />Account:{' '}{PAYMENT.accountName}</p>
             <p className="text-xs text-muted mt-2">Payment ke baad screenshot WhatsApp par share karein.</p>
           </div>
           <div className="card !p-6">
             <p className="text-2xl mb-2">🛒</p>
             <h3 className="font-bold text-white">Store</h3>
             <p className="text-sm text-muted mt-1">Big Admin Laiba Store — Facebook IDs, Gmail IDs, WhatsApp &amp; TikTok numbers, USA virtual &amp; physical numbers.</p>
-            <p className="text-sm text-white mt-3">WhatsApp: {WHATSAPP_DISPLAY}</p>
+            <p className="text-sm text-white mt-3">WhatsApp:{' '}{WHATSAPP_DISPLAY}</p>
             <button onClick={() => scrollTo('order')} className="btn-secondary w-full mt-4">View Products</button>
           </div>
         </div>
