@@ -2,10 +2,10 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 export default function ProtectedRoute({ children }) {
-  const { session, loading } = useAuth()
+  const { session, loading, isAdmin, profile } = useAuth()
   const location = useLocation()
 
-  if (loading) {
+  if (loading || (session && !profile)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
@@ -14,6 +14,10 @@ export default function ProtectedRoute({ children }) {
         </div>
       </div>
     )
+  }
+
+  if (isAdmin) {
+    return <Navigate to="/admin" replace />
   }
 
   if (!session) {
