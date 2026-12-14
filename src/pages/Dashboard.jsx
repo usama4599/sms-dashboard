@@ -534,42 +534,7 @@ export default function Dashboard() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-        {/* Header */}
-        <div className="flex items-start justify-between mb-8 gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-white">
-              {{ home: 'Home', products: 'Products', orders: 'Orders', wallet: 'Wallet' }[activeTab]}
-            </h1>
-            <p className="text-muted text-sm mt-1">
-              {{ home: 'Welcome to Big Admin Laiba Store — IDs & numbers, instant delivery.',
-                 products: 'IDs and numbers — credentials are revealed after purchase.',
-                 orders: 'Your purchased products and credentials.',
-                 wallet: 'Add balance via JazzCash / Easypaisa.' }[activeTab]}
-            </p>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <div className="hidden sm:flex items-center gap-2 bg-surface border border-border rounded-lg px-3 py-2 text-sm h-9">
-              <span className="text-muted">Balance:</span>
-              <span className="font-bold text-primary-light">{credits}</span>
-            </div>
-            {numberSource === 'smsotps' && smsBalance !== null && (
-              <div className="hidden sm:flex items-center gap-2 bg-surface border border-border rounded-lg px-3 py-2 text-sm h-9">
-                <span className="text-muted">Balance:</span>
-                <span className="font-bold text-success">{smsBalance}</span>
-                {smsCurrency && <span className="text-xs text-muted">{smsCurrency}</span>}
-              </div>
-            )}
-            <button onClick={() => navigate('/top-up')} className="btn-secondary !px-3 !py-2 gap-1.5" title="Top up balance">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-              </svg>
-              <span className="text-sm hidden sm:inline">Top Up</span>
-            </button>
-            <RefreshButton onRefresh={handleRefresh} />
-          </div>
-        </div>
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         {sourceLoading ? (
           <div className="card py-12 mb-8">
