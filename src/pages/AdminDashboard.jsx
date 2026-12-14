@@ -522,7 +522,7 @@ export default function AdminDashboard() {
                     <div>
                       <label className="input-label">Ya in icons me se choose karein</label>
                       <div className="flex flex-wrap gap-2 mt-1">
-                        {['facebook_simple_ids','fb_verified_ids','fb_confirm_location_ids','usa_virtual','usa_physical_numbers','whatsapp_numbers','tiktok_numbers','gmail_ids','wallet'].map(ic => {
+                        {['facebook_simple_ids','fb_verified_ids','fb_confirm_location_ids','usa_virtual','usa_physical_numbers','whatsapp_numbers','tiktok_numbers','gmail_ids','wallet','vpn','hotmail','outlook'].map(ic => {
                           const url = `/icons/${ic}.png`
                           const selected = newSvcIconPreset === url && !newSvcIcon
                           return (
@@ -553,7 +553,7 @@ export default function AdminDashboard() {
                         <p className="text-sm font-bold text-white">✏️ Edit: {editingSvc.label}</p>
                         <input value={editSvcLabel} onChange={e => setEditSvcLabel(e.target.value)} className="input-field w-full" placeholder="Service name" />
                         <div className="flex flex-wrap gap-2">
-                          {['facebook_simple_ids','fb_verified_ids','fb_confirm_location_ids','usa_virtual','usa_physical_numbers','whatsapp_numbers','tiktok_numbers','gmail_ids','wallet'].map(ic => {
+                          {['facebook_simple_ids','fb_verified_ids','fb_confirm_location_ids','usa_virtual','usa_physical_numbers','whatsapp_numbers','tiktok_numbers','gmail_ids','wallet','vpn','hotmail','outlook'].map(ic => {
                             const url = `/icons/${ic}.png`
                             return (
                               <button type="button" key={ic} onClick={() => { setEditSvcIcon(url); setEditSvcIconFile(null) }}
