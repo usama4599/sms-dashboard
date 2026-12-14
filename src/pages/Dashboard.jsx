@@ -110,7 +110,13 @@ export default function Dashboard() {
   const [productCategory, setProductCategory] = useState('All')
   const [claimedNumbers,  setClaimedNumbers]  = useState([])
   const [claimedLoading,  setClaimedLoading]  = useState(true)
-  const [depositForm, setDepositForm] = useState({ amount: '', method: 'JazzCash', sender: '', txn: '' })
+  const [depositForm, setDepositForm] = useState({ amount: '', method: '', sender: '', txn: '' })
+  useEffect(() => {
+    if (paymentMethods.length && !paymentMethods.some(m => m.label === depositForm.method)) {
+      setDepositForm(f => ({ ...f, method: paymentMethods[0].label }))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentMethods])
   const [depositFile, setDepositFile] = useState(null)
   const [depositMsg, setDepositMsg] = useState('')
   const [depositSending, setDepositSending] = useState(false)
@@ -142,7 +148,7 @@ export default function Dashboard() {
       })
       if (error) throw error
       setDepositMsg('Deposit request bhej di gayi hai. Admin approve karega to balance add ho jayega.')
-      setDepositForm({ amount: '', method: 'JazzCash', sender: '', txn: '' }); setDepositFile(null)
+      setDepositForm({ amount: '', method: paymentMethods[0]?.label || '', sender: '', txn: '' }); setDepositFile(null)
       loadDeposits()
     } catch (err) { setDepositMsg(err.message || 'Deposit request fail ho gayi, dobara try karein.') }
     finally { setDepositSending(false) }

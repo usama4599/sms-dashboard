@@ -169,7 +169,7 @@ export default function Landing() {
             <ol className="space-y-5">
               {[
                 ['Account banayein', 'Sign In button se login karein, account na ho to free sign up karein.'],
-                ['Wallet me balance add karein', `JazzCash / Easypaisa ${PAYMENT.number} (${PAYMENT.accountName}) par payment bhejein aur screenshot WhatsApp par share karein.`],
+                ['Wallet me balance add karein', `${paymentMethods.map(m => `${m.label} ${m.number} (${m.account_name})`).join(' ya ')} par payment bhejein aur screenshot WhatsApp par share karein.`],
                 ['Product order karein', 'Order section se product aur quantity choose karke buy karein — balance auto cut hoga.'],
                 ['Credential foran milega', 'Buy karte hi ID/number aapke Orders me show ho jayega, one-click copy ke saath.'],
               ].map(([t, d], i) => (
