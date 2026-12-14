@@ -22,18 +22,16 @@ export default function Navbar() {
   return (
     <nav className="sticky top-0 z-40 bg-surface/80 backdrop-blur-md border-b border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg brand-gradient flex items-center justify-center font-bold text-sm">
-            B
-          </div>
-          <span className="font-semibold text-white tracking-tight hidden min-[480px]:inline">
-            Big Admin Laiba Store
-            {isAdmin && (
-              <span className="ml-2 badge-primary align-middle">Admin</span>
-            )}
-          </span>
-        </div>
-
+        <button onClick={() => navigate('/')} className="text-xl sm:text-2xl font-black tracking-tight flex-shrink-0">
+          <span className="text-white">BIG</span> <span className="text-primary">ADMIN</span>
+          {isAdmin && <span className="ml-2 badge-primary align-middle text-xs">Admin</span>}
+        </button>
+        <nav className="hidden lg:flex items-center gap-1 text-sm font-semibold">
+          <button onClick={() => navigate('/dashboard?tab=home')} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light">Home</button>
+          <button onClick={() => navigate('/dashboard?tab=products')} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light">Products</button>
+          <button onClick={() => navigate('/dashboard?tab=orders')} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light">Orders</button>
+          <button onClick={() => navigate('/name-generator')} className="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-surface-light">Name Generator</button>
+        </nav>
         <div className="flex items-center gap-3">
           <ThemeToggle />
           {!isAdmin && (
@@ -60,7 +58,7 @@ export default function Navbar() {
 
           <button
             onClick={handleLogout}
-            className="btn-secondary !px-3 !py-2"
+            className="btn-primary !px-4 !py-2 !rounded-full"
             title="Log out"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
