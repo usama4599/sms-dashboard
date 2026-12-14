@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { getService } from '../lib/constants'
 
-export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
+export default function PhoneNumberRow({ phoneNumber, onDeleted, serviceLabel, serviceIcon }) {
   // ── Existing delete state (unchanged) ─────────────────────────────────────
   const [deleting,   setDeleting]   = useState(false)
   const [deleteError, setDeleteError] = useState('')
@@ -20,7 +20,7 @@ export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
   const isDeletedByUser = phoneNumber.status === 'deleted_by_user'
   const isAvailable     = phoneNumber.status === 'available'
 
-  const service = getService(phoneNumber.service)
+  const service = { label: serviceLabel || getService(phoneNumber.service).label }
 
   // ── Delete (existing logic — unchanged) ───────────────────────────────────
   const handleDelete = async () => {
@@ -76,7 +76,7 @@ export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
       // Update local display immediately — no parent re-fetch needed.
       setCurrentCost(parsed)
       setIsEditingPrice(false)
-      setPriceMsg({ text: `Price updated to ${parsed} credit${parsed !== 1 ? 's' : ''}.`, type: 'success' })
+      setPriceMsg({ text: `Price updated to Rs ${parsed}.`, type: 'success' })
       setTimeout(() => setPriceMsg(null), 2500)
     } catch (err) {
       setPriceMsg({ text: err.message || 'Failed to update price.', type: 'error' })
@@ -96,15 +96,15 @@ export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
   return (
     <tr>
       {/* Number */}
-      <td>
-        <span className="font-medium text-white tracking-wide">
+      <td className="max-w-xs">
+        <span className="font-medium text-white tracking-wide break-all">
           {phoneNumber.number}
         </span>
       </td>
 
       {/* Service */}
       <td>
-        <span className="badge-primary">{service.label}</span>
+        <span className="badge-primary whitespace-nowrap">{serviceIcon && <img src={serviceIcon} alt="" className="h-4 w-4 object-contain inline mr-1" />}{service.label}</span>
       </td>
 
       {/* Cost — editable for Available rows only */}
@@ -144,10 +144,7 @@ export default function PhoneNumberRow({ phoneNumber, onDeleted }) {
           ) : (
             /* ── Read-only display + pencil for Available rows ───────────── */
             <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-white">{currentCost}</span>
-              <span className="text-muted text-xs">
-                credit{currentCost !== 1 ? 's' : ''}
-              </span>
+              <span className="font-semibold text-white whitespace-nowrap">Rs {currentCost}</span>
 
               {/* Pencil icon — ONLY shown for Available numbers */}
               {isAvailable && (
