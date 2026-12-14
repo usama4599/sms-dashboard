@@ -12,6 +12,7 @@ import AdminDashboard from './pages/AdminDashboard'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword  from './pages/ResetPassword'
 import TopUp          from './pages/TopUp'
+import NameGenerator  from './pages/NameGenerator'
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/"                element={<Landing />} />
+          <Route path="/name-generator" element={<NameGenerator />} />
           <Route path="/login"           element={<Login />} />
           <Route path="/signup"          element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
