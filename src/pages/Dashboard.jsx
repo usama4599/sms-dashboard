@@ -757,15 +757,16 @@ export default function Dashboard() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-10 pt-2">
                   {[
-                    ['Instant Delivery', 'You get your details right after payment.'],
-                    ['2 Hours Replacement', 'A faulty ID is replaced within 2 hours.'],
-                    ['Secure Payment', 'Safe payment via JazzCash / EasyPaisa.'],
-                    ['Live Stock', 'The stock you see is the real stock.'],
-                  ].map(([title, text]) => (
-                    <div key={title} className="rounded-2xl border border-border bg-surface-light p-4 text-center shadow-sm">
-                      <p className="font-semibold text-white text-sm">{title}</p>
+                    ['⚡', 'Instant Delivery', 'You get your details right after payment.'],
+                    ['🔄', '2 Hours Replacement', 'A faulty ID is replaced within 2 hours.'],
+                    ['🔒', 'Secure Payment', 'Safe payment via JazzCash / EasyPaisa.'],
+                    ['📦', 'Live Stock', 'The stock you see is the real stock.'],
+                  ].map(([icon, title, text]) => (
+                    <div key={title} className="rounded-2xl border border-border bg-surface-light p-5 text-center shadow-sm">
+                      <p className="text-2xl">{icon}</p>
+                      <p className="font-semibold text-white text-sm mt-2">{title}</p>
                       <p className="text-xs text-muted mt-1">{text}</p>
                     </div>
                   ))}
