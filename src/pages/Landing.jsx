@@ -186,52 +186,53 @@ export default function Landing() {
 
       {/* ── ORDER ───────────────────────────────────────────────────────── */}
       <section id="order" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pb-8 scroll-mt-20">
-        <div className="card !p-7">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-            <h2 className="text-xl font-bold text-white">Order Products</h2>
-            <span className="badge-success">Instant delivery · Bulk quantity available</span>
+        <h2 className="text-2xl font-bold text-white">All Products</h2>
+        <p className="text-sm text-muted mb-5">Every product comes with instant delivery — stock updates live.</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {SERVICES.map(svc => {
+            const info = stock[svc.code]
+            const totalStock = info?.count ?? 0
+            const price = info?.minCost ?? null
+            return (
+              <div key={svc.code} className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
+                <img src={`/icons/${svc.code}.png`} alt={svc.label} className="h-14 w-14 object-contain" />
+                <p className="font-semibold text-white text-sm leading-tight mt-1">{svc.label}</p>
+                {price !== null ? <p className="text-primary font-bold">Rs {price}</p> : <p className="text-muted font-bold">—</p>}
+                {totalStock > 0
+                  ? <p className="text-xs text-muted"><span className="inline-block h-1.5 w-1.5 rounded-full bg-success mr-1 align-middle" />{totalStock} in stock</p>
+                  : <p className="text-xs text-muted">Out of stock</p>}
+                <button
+                  onClick={() => user ? navigate('/dashboard?tab=products') : setShowSignIn(true)}
+                  disabled={totalStock === 0}
+                  className="btn-primary w-full mt-auto !rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {totalStock === 0 ? 'Out of Stock' : 'Buy Now'}
+                </button>
+              </div>
+            )
+          })}
+          <div className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
+            <img src="/icons/wallet.png" alt="Wallet" className="h-14 w-14 object-contain" />
+            <p className="font-semibold text-white text-sm mt-1">Wallet</p>
+            <p className="text-xs text-muted">Deposit balance once, then buy any product in one click.</p>
+            <button onClick={() => user ? navigate('/dashboard?tab=wallet') : setShowSignIn(true)} className="btn-primary w-full mt-auto !rounded-full">
+              Add Balance
+            </button>
           </div>
-          <p className="text-sm text-muted mb-6">
-            Product choose karein, Sign In karke quantity select karein aur buy karein. Credential purchase ke baad Orders me reveal hota hai — pehle hidden rehta hai.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {SERVICES.flatMap(svc => {
-              const tiers = stock[svc.code]?.tierList?.length
-                ? [...stock[svc.code].tierList].sort((a, b) => a.cost - b.cost)
-                : [{ cost: null, count: 0 }]
-              return tiers.map(tier => ({ svc, info: stock[svc.code], tier }))
-            }).map(({ svc, info, tier }) => {
-              const count = tier.count
-              const price = tier.cost
-              return (
-                <div key={`${svc.code}:${price}`} className="product-card rounded-2xl border border-border bg-surface-light p-4 flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold text-white text-sm">{svc.label}{price !== null ? ` — Rs ${price}` : ''}</p>
-                    {count > 0
-                      ? <span className="badge-success text-xs flex-shrink-0">{info.count} in stock{info.tierList.length > 1 ? ` · ${count} at this price` : ''}</span>
-                      : <span className="badge-muted text-xs flex-shrink-0">Out of stock</span>}
-                  </div>
-                  <p className="text-sm text-muted">
-                    Rs {price !== null
-                      ? <span className="text-white font-bold">{price}</span>
-                      : 'Price jald available hoga'}
-                  </p>
-                  <ul className="text-xs text-muted space-y-1">
-                    <li>✓ Instant delivery</li>
-                    <li>✓ Bulk quantity (1, 2, 3+)</li>
-                    <li>✓ Orders me save + copy</li>
-                  </ul>
-                  <button
-                    onClick={() => user ? navigate('/dashboard') : setShowSignIn(true)}
-                    disabled={count === 0}
-                    className="btn-primary w-full mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {count === 0 ? 'Out of Stock' : 'Order Now'}
-                  </button>
-                </div>
-              )
-            })}
-          </div>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-10">
+          {[
+            ['⚡', 'Instant Delivery', 'You get your details right after payment.'],
+            ['🔄', '2 Hours Replacement', 'A faulty ID is replaced within 2 hours.'],
+            ['🔒', 'Secure Payment', 'Safe payment via JazzCash / EasyPaisa.'],
+            ['📦', 'Live Stock', 'The stock you see is the real stock.'],
+          ].map(([icon, title, text]) => (
+            <div key={title} className="rounded-2xl border border-border bg-surface-light p-5 text-center shadow-sm">
+              <p className="text-2xl">{icon}</p>
+              <p className="font-semibold text-white text-sm mt-2">{title}</p>
+              <p className="text-xs text-muted mt-1">{text}</p>
+            </div>
+          ))}
         </div>
       </section>
 

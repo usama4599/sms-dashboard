@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/Navbar'
@@ -84,6 +84,8 @@ const SERVICE_ICONS = {
 export default function Dashboard() {
   const { profile, credits, refreshProfile } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
 
   const [numberSource,  setNumberSource]  = useState('manual')
   const [sourceLoading, setSourceLoading] = useState(true)
@@ -96,6 +98,7 @@ export default function Dashboard() {
   const [stockLoading,  setStockLoading]  = useState(true)
   const [buyingService, setBuyingService] = useState(null)
   const [activeTab,     setActiveTab]     = useState('home')
+  useEffect(() => { if (['home','products','orders','wallet'].includes(tabParam)) setActiveTab(tabParam) }, [tabParam])
   const [quantities,    setQuantities]    = useState({})
   const [selectedPrices, setSelectedPrices] = useState({})
   const [claimedNumbers,  setClaimedNumbers]  = useState([])
