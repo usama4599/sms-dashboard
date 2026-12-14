@@ -101,6 +101,8 @@ export default function Dashboard() {
   useEffect(() => { if (['home','products','orders','wallet'].includes(tabParam)) setActiveTab(tabParam) }, [tabParam])
   const [quantities,    setQuantities]    = useState({})
   const [selectedPrices, setSelectedPrices] = useState({})
+  const [productSearch, setProductSearch] = useState('')
+  const [productCategory, setProductCategory] = useState('All')
   const [claimedNumbers,  setClaimedNumbers]  = useState([])
   const [claimedLoading,  setClaimedLoading]  = useState(true)
 
@@ -623,11 +625,16 @@ export default function Dashboard() {
             )}
 
             {/* WALLET TAB */}
-            Rs {activeTab === 'wallet' && (
+            {/* WALLET TAB */}
+            {activeTab === 'wallet' && (
               <div className="card mb-8">
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <h2 className="text-lg font-semibold text-white">Wallet</h2>
                   <span className="badge-success">Balance: {credits}</span>
+                </div>
+                <div className="rounded-2xl px-6 py-6 mb-5 text-white" style={{ background: 'linear-gradient(120deg, var(--hero-from) 0%, var(--hero-to) 100%)' }}>
+                  <p className="text-xs font-semibold tracking-widest opacity-90">CURRENT BALANCE</p>
+                  <p className="text-4xl font-black mt-1">Rs {credits}</p>
                 </div>
                 <p className="text-sm text-muted mb-4">
                   Balance add karne ke liye pese <span className="text-white font-semibold">{PAYMENT.methods}</span> me
@@ -670,6 +677,20 @@ export default function Dashboard() {
               <div className="mb-8">
                 <h2 className="text-xl font-bold text-white">All Products</h2>
                 <p className="text-muted text-sm mb-5">Every product comes with instant delivery — stock updates live.</p>
+                <div className="flex flex-col sm:flex-row gap-3 mb-3">
+                  <input value={productSearch} onChange={e => setProductSearch(e.target.value)} placeholder="🔍 Search products..." className="input-field flex-1 !rounded-full" />
+                  <select value={productCategory} onChange={e => setProductCategory(e.target.value)} className="input-field sm:w-52 !rounded-full">
+                    {['All', 'Facebook', 'USA Numbers', 'WhatsApp', 'TikTok', 'Gmail'].map(c => <option key={c} value={c}>{c === 'All' ? 'All Categories' : c}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-wrap gap-2 mb-5">
+                  {['All', 'Facebook', 'USA Numbers', 'WhatsApp', 'TikTok', 'Gmail'].map(c => (
+                    <button key={c} onClick={() => setProductCategory(c)}
+                      className={productCategory === c ? 'btn-primary !px-4 !py-1.5 !rounded-full text-sm' : 'btn-secondary !px-4 !py-1.5 !rounded-full text-sm'}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
 
                 {claimError   && <div className="bg-danger/10 border border-danger/30 text-danger text-sm rounded-lg px-4 py-3 mb-4">{claimError}</div>}
                 {claimSuccess && <div className="bg-success/10 border border-success/30 text-success text-sm rounded-lg px-4 py-3 mb-4">{claimSuccess}</div>}
@@ -680,7 +701,15 @@ export default function Dashboard() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    {SERVICES.map(svc => {
+                    {SERVICES.filter(svc =>
+                      svc.label.toLowerCase().includes(productSearch.toLowerCase()) &&
+                      (productCategory === 'All' ||
+                        (productCategory === 'Facebook' && svc.code.startsWith('f')) ||
+                        (productCategory === 'USA Numbers' && svc.code.startsWith('usa')) ||
+                        (productCategory === 'WhatsApp' && svc.code.startsWith('whatsapp')) ||
+                        (productCategory === 'TikTok' && svc.code.startsWith('tiktok')) ||
+                        (productCategory === 'Gmail' && svc.code.startsWith('gmail')))
+                    ).map(svc => {
                       const info = stockByService[svc.code]
                       const tiers = info?.tierList?.length
                         ? [...info.tierList].sort((a, b) => a.cost - b.cost)
