@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 const COLOR_THEMES = [
   { id: 'midnight-red',   label: 'Midnight Red',   from: '#e7000b', to: '#0a0a0a' },
   { id: 'baby-pink',      label: 'Baby Pink',      from: '#f9a8d4', to: '#ec4899' },
+  { id: 'emerald-light',  label: 'Emerald Green',  from: '#34d399', to: '#059669' },
   { id: 'midnight-gold',  label: 'Midnight Gold',  from: '#d9a441', to: '#451a03' },
   { id: 'royal-purple',   label: 'Royal Purple',   from: '#a78bfa', to: '#4c1d95' },
   { id: 'emerald-noir',   label: 'Emerald Noir',   from: '#34d399', to: '#022c22' },
