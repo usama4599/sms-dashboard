@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from '../components/ThemeToggle'
-import { SERVICES, PAYMENT, WHATSAPP_LINK, WHATSAPP_DISPLAY } from '../lib/constants'
+import { PAYMENT, WHATSAPP_LINK, WHATSAPP_DISPLAY } from '../lib/constants'
+import { useServices } from '../lib/useServices'
 import { supabase } from '../lib/supabaseClient'
 
 const FEATURES = [
@@ -14,6 +15,7 @@ const FEATURES = [
 ]
 
 export default function Landing() {
+  const { services: SERVICES } = useServices()
   const { user, signIn } = useAuth()
   const navigate = useNavigate()
   const [stock, setStock] = useState({})
@@ -195,7 +197,7 @@ export default function Landing() {
             const price = info?.minCost ?? null
             return (
               <div key={svc.code} className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
-                <img src={`/icons/${svc.code}.png`} alt="" className="h-14 w-14 object-contain" />
+                <img src={svc.icon_url || `/icons/${svc.code}.png`} alt="" className="h-14 w-14 object-contain" />
                 <p className="font-semibold text-white text-sm leading-tight mt-1">{svc.label}</p>
                 {price !== null ? <p className="text-primary font-bold">Rs {' '}{price}</p> : <p className="text-muted font-bold">—</p>}
                 {totalStock > 0

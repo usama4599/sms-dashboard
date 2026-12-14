@@ -4,7 +4,8 @@ import Navbar from '../components/Navbar'
 import UserRow from '../components/UserRow'
 import PhoneNumberRow from '../components/PhoneNumberRow'
 import RefreshButton from '../components/RefreshButton'
-import { SERVICES, getService } from '../lib/constants'
+import { SERVICES as FALLBACK_SERVICES } from '../lib/constants'
+import { useServices } from '../lib/useServices'
 
 const TABS = [
   { id: 'users',    label: 'All Users' },
@@ -14,6 +15,8 @@ const TABS = [
 ]
 
 export default function AdminDashboard() {
+  const { services: SERVICES, reloadServices } = useServices()
+  const getService = (code) => SERVICES.find(x => x.code === code) || { code, label: code }
   const [activeTab, setActiveTab] = useState('users')
 
   const [users,          setUsers]          = useState([])
@@ -28,7 +31,7 @@ export default function AdminDashboard() {
   const [numberSearch, setNumberSearch] = useState('')
 
   // Bulk add
-  const [bulkService,     setBulkService]     = useState(SERVICES[0].code)
+  const [bulkService,     setBulkService]     = useState(FALLBACK_SERVICES[0].code)
   const [bulkCost,        setBulkCost]        = useState('1')
   const [bulkNumbersText, setBulkNumbersText] = useState('')
   const [bulkAdding,      setBulkAdding]      = useState(false)
@@ -50,6 +53,35 @@ export default function AdminDashboard() {
   const [pendingSource,  setPendingSource]  = useState('manual')
   const [savingSettings, setSavingSettings] = useState(false)
   const [settingsMsg,    setSettingsMsg]    = useState(null)
+
+  const [newSvcLabel, setNewSvcLabel] = useState('')
+  const [newSvcIcon, setNewSvcIcon] = useState(null)
+  const [newSvcBusy, setNewSvcBusy] = useState(false)
+  const [newSvcMsg, setNewSvcMsg] = useState('')
+  const handleAddService = async (e) => {
+    e.preventDefault()
+    const label = newSvcLabel.trim()
+    if (!label) return
+    setNewSvcBusy(true); setNewSvcMsg('')
+    try {
+      const code = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + Math.random().toString(36).slice(2, 6)
+      let iconUrl = null
+      if (newSvcIcon) {
+        const ext = (newSvcIcon.name.split('.').pop() || 'png').toLowerCase()
+        const path = `${code}.${ext}`
+        const { error: upErr } = await supabase.storage.from('service-icons').upload(path, newSvcIcon)
+        if (upErr) throw upErr
+        iconUrl = supabase.storage.from('service-icons').getPublicUrl(path).data.publicUrl
+      }
+      const { error } = await supabase.from('services').insert({ code, label, icon_url: iconUrl, sort_order: 100 + SERVICES.length })
+      if (error) throw error
+      await reloadServices()
+      setBulkService(code)
+      setNewSvcLabel(''); setNewSvcIcon(null)
+      setNewSvcMsg(`Service "${label}" add ho gayi — ab is me stock add karein, user side par show ho jayegi.`)
+    } catch (err) { setNewSvcMsg('Error: ' + (err.message || 'service add nahi hui')) }
+    finally { setNewSvcBusy(false) }
+  }
 
   // ── Core data fetch ───────────────────────────────────────────────────────
   const fetchAll = useCallback(async () => {
@@ -408,6 +440,18 @@ export default function AdminDashboard() {
                       <p>Duplicates Skipped: {bulkResult.duplicates}</p>
                     </div>
                   )}
+
+                  <form onSubmit={handleAddService} className="space-y-3 mb-8 rounded-2xl border border-border bg-surface-light p-4">
+                    <h3 className="font-bold text-white">➕ Add New Service</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div><label className="input-label">Service Name</label>
+                        <input value={newSvcLabel} onChange={e => setNewSvcLabel(e.target.value)} placeholder="e.g. FB Simple Very Old IDs" className="input-field" required /></div>
+                      <div><label className="input-label">Icon (optional)</label>
+                        <input type="file" accept="image/*" onChange={e => setNewSvcIcon(e.target.files?.[0] || null)} className="input-field" /></div>
+                    </div>
+                    {newSvcMsg && <p className="text-sm text-primary font-semibold">{newSvcMsg}</p>}
+                    <button type="submit" disabled={newSvcBusy} className="btn-primary disabled:opacity-50">{newSvcBusy ? 'Adding...' : 'Add Service'}</button>
+                  </form>
 
                   <form onSubmit={handleBulkAdd} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

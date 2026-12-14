@@ -6,7 +6,8 @@ import Navbar from '../components/Navbar'
 import ClaimedNumberCard from '../components/ClaimedNumberCard'
 import PurchasedNumberCard from '../components/PurchasedNumberCard'
 import RefreshButton from '../components/RefreshButton'
-import { SERVICES, PAYMENT, WHATSAPP_LINK } from '../lib/constants'
+import { PAYMENT, WHATSAPP_LINK } from '../lib/constants'
+import { useServices } from '../lib/useServices'
 import { useInterval } from '../hooks/useInterval'
 import { getBalance as getSmsotpsBalance, getOffers } from '../services/smsotpsService'
 import { buyNumber, getOtpStatus, loadPurchases } from '../services/smsotpsPhase2Service'
@@ -82,6 +83,7 @@ const SERVICE_ICONS = {
 }
 
 export default function Dashboard() {
+  const { services: SERVICES } = useServices()
   const { profile, credits, refreshProfile } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -596,7 +598,7 @@ export default function Dashboard() {
                       const price = info?.minCost ?? null
                       return (
                         <div key={svc.code} className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
-                          <img src={`/icons/${svc.code}.png`} alt="" className="h-14 w-14 object-contain" />
+                          <img src={svc.icon_url || `/icons/${svc.code}.png`} alt="" className="h-14 w-14 object-contain" />
                           <p className="font-semibold text-white text-sm leading-tight mt-1">{svc.label}</p>
                           {price !== null ? <p className="text-primary font-bold">Rs {' '}{price}</p> : <p className="text-muted font-bold">—</p>}
                           {totalStock > 0
@@ -797,7 +799,7 @@ export default function Dashboard() {
                       const icon = SERVICE_ICONS[svc.code] || { glyph: '•', bg: '#666' }
                       return (
                         <div key={svc.code} className="rounded-2xl border border-border bg-surface-light p-4 flex flex-col items-center text-center gap-1.5 shadow-sm">
-                          <img src={`/icons/${svc.code}.png`} alt={svc.label} className="h-14 w-14 object-contain" />
+                          <img src={svc.icon_url || `/icons/${svc.code}.png`} alt={svc.label} className="h-14 w-14 object-contain" />
                           <p className="font-semibold text-white text-sm leading-tight mt-1">{svc.label}</p>
                           {price !== null
                             ? <p className="text-primary font-bold">Rs {price}</p>
