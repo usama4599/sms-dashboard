@@ -21,6 +21,8 @@ export default function AdminDashboard() {
   const [payEdits, setPayEdits] = useState({})
   const [newPay, setNewPay] = useState({ label: '', number: '', account_name: '' })
   const [payMsg, setPayMsg] = useState('')
+  const [priceEdits, setPriceEdits] = useState({})
+  const [priceMsg, setPriceMsg] = useState('')
   const getService = (code) => SERVICES.find(x => x.code === code) || { code, label: code }
   const [activeTab, setActiveTab] = useState('users')
 
@@ -116,6 +118,17 @@ export default function AdminDashboard() {
     const { error } = await supabase.from('payment_methods').insert({ ...newPay, sort_order: 100 + paymentMethods.length })
     setPayMsg(error ? 'Error: ' + error.message : 'Naya payment method add ho gaya — user side par live hai.')
     if (!error) { setNewPay({ label: '', number: '', account_name: '' }); reloadMethods() }
+  }
+
+  const updatePrice = async (service, oldCost) => {
+    const key = `${service}|${oldCost}`
+    const newCost = parseInt(priceEdits[key], 10)
+    if (!newCost || newCost < 1) { setPriceMsg('Sahi price likhein (Rs).'); return }
+    const { error } = await supabase.from('phone_numbers')
+      .update({ cost: newCost })
+      .eq('service', service).eq('cost', oldCost).eq('status', 'available')
+    setPriceMsg(error ? 'Error: ' + error.message : `Price Rs ${oldCost} → Rs ${newCost} update ho gayi — user side par live hai.`)
+    if (!error) fetchAll()
   }
 
   // ── Core data fetch ───────────────────────────────────────────────────────
@@ -573,6 +586,37 @@ export default function AdminDashboard() {
                     {deleteAllError}
                   </div>
                 )}
+
+                <div className="rounded-2xl border border-border bg-surface-light p-4 mb-6">
+                  <h3 className="font-bold text-white mb-3">🏷️ Edit Prices</h3>
+                  {(() => {
+                    const groups = {}
+                    phoneNumbers.filter(n => n.status === 'available').forEach(n => {
+                      const k = `${n.service}|${n.cost}`
+                      groups[k] = groups[k] || { service: n.service, cost: n.cost, count: 0 }
+                      groups[k].count++
+                    })
+                    const rows = Object.values(groups)
+                    if (!rows.length) return <p className="text-sm text-muted">Abhi koi stock available nahi — pehle products add karein, phir price edit hogi.</p>
+                    return rows.map(r => {
+                      const svc = SERVICES.find(x => x.code === r.service)
+                      const key = `${r.service}|${r.cost}`
+                      return (
+                        <div key={key} className="flex flex-wrap items-center gap-2 mb-2">
+                          {svc?.icon_url && <img src={svc.icon_url} alt="" className="h-6 w-6 object-contain" />}
+                          <span className="text-sm font-semibold text-white min-w-40">{svc?.label || r.service}</span>
+                          <span className="text-sm text-muted">Rs {r.cost} · {r.count} in stock →</span>
+                          <input type="number" min="1" placeholder="New price Rs"
+                            value={priceEdits[key] || ''}
+                            onChange={e => setPriceEdits(x => ({ ...x, [key]: e.target.value }))}
+                            className="input-field !w-36" />
+                          <button onClick={() => updatePrice(r.service, r.cost)} className="btn-primary !px-4 !py-2">Update Price</button>
+                        </div>
+                      )
+                    })
+                  })()}
+                  {priceMsg && <p className="text-sm text-primary font-semibold mt-2">{priceMsg}</p>}
+                </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                   <h2 className="text-lg font-semibold text-white">
