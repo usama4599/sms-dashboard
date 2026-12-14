@@ -6,6 +6,7 @@ import PhoneNumberRow from '../components/PhoneNumberRow'
 import RefreshButton from '../components/RefreshButton'
 import { SERVICES as FALLBACK_SERVICES } from '../lib/constants'
 import { useServices } from '../lib/useServices'
+import { usePaymentMethods } from '../lib/usePaymentMethods'
 
 const TABS = [
   { id: 'users',    label: 'All Users' },
@@ -16,6 +17,10 @@ const TABS = [
 
 export default function AdminDashboard() {
   const { services: SERVICES, reloadServices } = useServices()
+  const { methods: paymentMethods, reloadMethods } = usePaymentMethods()
+  const [payEdits, setPayEdits] = useState({})
+  const [newPay, setNewPay] = useState({ label: '', number: '', account_name: '' })
+  const [payMsg, setPayMsg] = useState('')
   const getService = (code) => SERVICES.find(x => x.code === code) || { code, label: code }
   const [activeTab, setActiveTab] = useState('users')
 
@@ -89,6 +94,27 @@ export default function AdminDashboard() {
     if (error) { setNewSvcMsg('Error: ' + error.message); return }
     await reloadServices()
     setNewSvcMsg(`Service "${svc.label}" delete ho gayi — user side se hat gayi hai.`)
+  }
+
+  const savePaymentMethod = async (m) => {
+    const edit = payEdits[m.id] || {}
+    const { error } = await supabase.from('payment_methods').update({
+      label: edit.label ?? m.label, number: edit.number ?? m.number, account_name: edit.account_name ?? m.account_name,
+    }).eq('id', m.id)
+    setPayMsg(error ? 'Error: ' + error.message : 'Payment method update ho gaya — user side par live hai.')
+    if (!error) reloadMethods()
+  }
+  const deletePaymentMethod = async (m) => {
+    if (!window.confirm(`"${m.label}" payment method delete kar dein?`)) return
+    const { error } = await supabase.from('payment_methods').update({ active: false }).eq('id', m.id)
+    setPayMsg(error ? 'Error: ' + error.message : 'Payment method delete ho gaya.')
+    if (!error) reloadMethods()
+  }
+  const addPaymentMethod = async (e) => {
+    e.preventDefault()
+    const { error } = await supabase.from('payment_methods').insert({ ...newPay, sort_order: 100 + paymentMethods.length })
+    setPayMsg(error ? 'Error: ' + error.message : 'Naya payment method add ho gaya — user side par live hai.')
+    if (!error) { setNewPay({ label: '', number: '', account_name: '' }); reloadMethods() }
   }
 
   // ── Core data fetch ───────────────────────────────────────────────────────
@@ -665,6 +691,27 @@ export default function AdminDashboard() {
             {/* ── SETTINGS ──────────────────────────────────────────────── */}
             {activeTab === 'deposits' && (
               <div className="card">
+                <div className="rounded-2xl border border-border bg-surface-light p-4 mb-6">
+                  <h3 className="font-bold text-white mb-3">💳 Payment Methods (edit / add)</h3>
+                  {paymentMethods.map(m => (
+                    <div key={m.id} className="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-2">
+                      <input defaultValue={m.label} onChange={e => setPayEdits(x => ({ ...x, [m.id]: { ...x[m.id], label: e.target.value } }))} className="input-field" placeholder="Method name" />
+                      <input defaultValue={m.number} onChange={e => setPayEdits(x => ({ ...x, [m.id]: { ...x[m.id], number: e.target.value } }))} className="input-field" placeholder="Number" />
+                      <input defaultValue={m.account_name} onChange={e => setPayEdits(x => ({ ...x, [m.id]: { ...x[m.id], account_name: e.target.value } }))} className="input-field" placeholder="Account name" />
+                      <div className="flex gap-2">
+                        <button onClick={() => savePaymentMethod(m)} className="btn-primary !px-4 !py-2">Save</button>
+                        <button onClick={() => deletePaymentMethod(m)} className="btn-secondary !px-3 !py-2" title="Delete">🗑</button>
+                      </div>
+                    </div>
+                  ))}
+                  <form onSubmit={addPaymentMethod} className="grid grid-cols-1 sm:grid-cols-4 gap-2 mt-3">
+                    <input value={newPay.label} onChange={e => setNewPay({ ...newPay, label: e.target.value })} className="input-field" placeholder="New method (e.g. Bank)" required />
+                    <input value={newPay.number} onChange={e => setNewPay({ ...newPay, number: e.target.value })} className="input-field" placeholder="Number / IBAN" required />
+                    <input value={newPay.account_name} onChange={e => setNewPay({ ...newPay, account_name: e.target.value })} className="input-field" placeholder="Account name" />
+                    <button type="submit" className="btn-primary !px-4 !py-2">➕ Add Method</button>
+                  </form>
+                  {payMsg && <p className="text-sm text-primary font-semibold mt-2">{payMsg}</p>}
+                </div>
                 <h2 className="text-lg font-semibold text-white mb-4">Deposit Requests ({depositRequests.filter(d => d.status === 'pending').length} pending)</h2>
                 {depositRequests.length === 0 ? (
                   <p className="text-sm text-muted">No deposit requests yet.</p>

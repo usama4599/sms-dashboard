@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from '../components/ThemeToggle'
-import { PAYMENT, WHATSAPP_LINK, WHATSAPP_DISPLAY } from '../lib/constants'
+import { WHATSAPP_LINK, WHATSAPP_DISPLAY } from '../lib/constants'
+import { usePaymentMethods } from '../lib/usePaymentMethods'
 import { useServices } from '../lib/useServices'
 import { supabase } from '../lib/supabaseClient'
 
@@ -16,6 +17,8 @@ const FEATURES = [
 
 export default function Landing() {
   const { services: SERVICES } = useServices()
+  const { methods: paymentMethods } = usePaymentMethods()
+  const PAYMENT = { methods: paymentMethods.map(m => m.label).join(' / '), number: paymentMethods[0]?.number || '', accountName: paymentMethods[0]?.account_name || '' }
   const { user, signIn } = useAuth()
   const navigate = useNavigate()
   const [stock, setStock] = useState({})
@@ -254,7 +257,9 @@ export default function Landing() {
             <p className="text-2xl mb-2">💳</p>
             <h3 className="font-bold text-white">Payment Details</h3>
             <p className="text-sm text-muted mt-1">Wallet balance add karne ke liye payment yahan bhejein:</p>
-            <p className="text-sm text-white mt-3">{PAYMENT.methods}<br /><span className="font-semibold">{PAYMENT.number}</span><br />Account:{' '}{PAYMENT.accountName}</p>
+            {paymentMethods.map(m => (
+              <p key={m.id} className="text-sm text-white mt-3">{m.label}<br /><span className="font-semibold">{m.number}</span><br />Account:{' '}{m.account_name}</p>
+            ))}
             <p className="text-xs text-muted mt-2">Payment ke baad screenshot WhatsApp par share karein.</p>
           </div>
           <div className="card !p-6">

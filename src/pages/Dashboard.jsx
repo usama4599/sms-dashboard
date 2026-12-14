@@ -6,7 +6,8 @@ import Navbar from '../components/Navbar'
 import ClaimedNumberCard from '../components/ClaimedNumberCard'
 import PurchasedNumberCard from '../components/PurchasedNumberCard'
 import RefreshButton from '../components/RefreshButton'
-import { PAYMENT, WHATSAPP_LINK } from '../lib/constants'
+import { WHATSAPP_LINK } from '../lib/constants'
+import { usePaymentMethods } from '../lib/usePaymentMethods'
 import { useServices } from '../lib/useServices'
 import { useInterval } from '../hooks/useInterval'
 import { getBalance as getSmsotpsBalance, getOffers } from '../services/smsotpsService'
@@ -84,6 +85,8 @@ const SERVICE_ICONS = {
 
 export default function Dashboard() {
   const { services: SERVICES } = useServices()
+  const { methods: paymentMethods } = usePaymentMethods()
+  const PAYMENT = { methods: paymentMethods.map(m => m.label).join(' / '), number: paymentMethods[0]?.number || '', accountName: paymentMethods[0]?.account_name || '' }
   const { profile, credits, refreshProfile } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -689,12 +692,12 @@ export default function Dashboard() {
                 <h3 className="font-bold text-white mt-6 mb-1">Add Balance — Deposit Request</h3>
                 <p className="text-sm text-muted mb-4">Payment bhejne ke baad ye form bharein. Admin verify karke approve karega, phir balance add hoga.</p>
                 <div className="grid sm:grid-cols-2 gap-3 mb-4">
-                  {['JazzCash', 'Easypaisa'].map(m => (
-                    <div key={m} className="rounded-2xl border border-border bg-surface-light p-4 text-center">
-                      <p className="font-bold text-white">{m}</p>
-                      <p className="text-xl font-black text-white mt-1 tracking-wide">{PAYMENT.number}</p>
-                      <p className="text-xs text-muted">{PAYMENT.accountName}</p>
-                      <button onClick={() => navigator.clipboard?.writeText(PAYMENT.number)} className="btn-secondary !px-4 !py-1.5 !rounded-full text-xs mt-2">📋 Copy Number</button>
+                  {paymentMethods.map(m => (
+                    <div key={m.id} className="rounded-2xl border border-border bg-surface-light p-4 text-center">
+                      <p className="font-bold text-white">{m.label}</p>
+                      <p className="text-xl font-black text-white mt-1 tracking-wide">{m.number}</p>
+                      <p className="text-xs text-muted">{m.account_name}</p>
+                      <button onClick={() => navigator.clipboard?.writeText(m.number)} className="btn-secondary !px-4 !py-1.5 !rounded-full text-xs mt-2">📋 Copy Number</button>
                     </div>
                   ))}
                 </div>
@@ -703,7 +706,7 @@ export default function Dashboard() {
                     <input type="number" min="1" value={depositForm.amount} onChange={e => setDepositForm(f => ({ ...f, amount: e.target.value }))} placeholder="Rs" className="input-field w-full" /></div>
                   <div><label className="input-label">Payment Method</label>
                     <select value={depositForm.method} onChange={e => setDepositForm(f => ({ ...f, method: e.target.value }))} className="input-field w-full">
-                      <option>JazzCash</option><option>Easypaisa</option>
+                      {paymentMethods.map(m => <option key={m.id} value={m.label}>{m.label}</option>)}
                     </select></div>
                   <div><label className="input-label">Your Payment Number</label>
                     <input type="tel" value={depositForm.sender} onChange={e => setDepositForm(f => ({ ...f, sender: e.target.value }))} placeholder="03XX-XXXXXXX" className="input-field w-full" /></div>

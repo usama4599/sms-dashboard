@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
+import { usePaymentMethods } from '../lib/usePaymentMethods'
 
 export default function TopUp() {
+  const { methods: paymentMethods } = usePaymentMethods()
   const openWhatsApp = () => {
     window.open('https://wa.me/923328910333', '_blank', 'noopener,noreferrer')
   }
@@ -59,14 +61,12 @@ export default function TopUp() {
               Payment Details
             </p>
 
-            <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3">
-              <span className="text-sm text-muted">JazzCash / Easypaisa</span>
-              <span className="text-sm font-semibold text-white tracking-wide">0333-0352227</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3 mt-3">
-              <span className="text-sm text-muted">Account Name</span>
-              <span className="text-sm font-semibold text-white">Rimsha Fareed</span>
-            </div>
+            {paymentMethods.map(m => (
+              <div key={m.id} className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3 mt-3">
+                <span className="text-sm text-muted">{m.label}<br />{m.account_name}</span>
+                <span className="text-sm font-semibold text-white tracking-wide">{m.number}</span>
+              </div>
+            ))}
             <div className="flex items-center justify-between rounded-lg bg-surface-light border border-border px-4 py-3 mt-3">
               <span className="text-sm text-muted">WhatsApp (send screenshot)</span>
               <span className="text-sm font-semibold text-white tracking-wide">+92 332 8910333</span>
@@ -99,7 +99,7 @@ export default function TopUp() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <p className="text-xs text-primary-light leading-relaxed">
-              Send payment to JazzCash / Easypaisa 0333-0352227 (Rimsha Fareed), then share the screenshot on WhatsApp +92 332 8910333. PKR balance is added shortly after confirmation.
+              Send payment to any method above, then share the screenshot on WhatsApp +92 332 8910333. PKR balance is added shortly after confirmation.
             </p>
           </div>
         </div>
